@@ -17,10 +17,14 @@ public class Resident {
     private String unit;
     private String room;
     private LocalDate checkTime;
+    private Integer residentType;
     private String remark;
 
     /** 非数据库字段，联表查询楼栋名称 */
     private String buildingName;
+
+    /** 非数据库字段，新增住户时设置的登录密码 */
+    private String password;
 
     public Resident() {}
 
@@ -46,8 +50,13 @@ public class Resident {
     public void setRoom(String room) { this.room = room; }
     public LocalDate getCheckTime() { return checkTime; }
     public void setCheckTime(LocalDate checkTime) { this.checkTime = checkTime; }
+    public Integer getResidentType() { return residentType; }
+    public void setResidentType(Integer residentType) { this.residentType = residentType; }
     public String getRemark() { return remark; }
     public void setRemark(String remark) { this.remark = remark; }
     public String getBuildingName() { return buildingName; }
     public void setBuildingName(String buildingName) { this.buildingName = buildingName; }
+
+    public String getPassword() { return password; }
+    public void setPassword(String password) { this.password = password; }
 }

@@ -30,4 +30,7 @@ public interface ResidentService {
 
     /** 查询所有住户 */
     List<Resident> findAll();
+
+    /** 管理员修改住户类型（户主/成员），含户主唯一性校验 */
+    void changeResidentType(Integer residentId, Integer residentType);
 }

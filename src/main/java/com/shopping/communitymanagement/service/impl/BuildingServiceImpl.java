@@ -5,6 +5,8 @@ import com.shopping.communitymanagement.mapper.BuildingMapper;
 import com.shopping.communitymanagement.service.BuildingService;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -25,8 +27,14 @@ public class BuildingServiceImpl implements BuildingService {
     }
 
     @Override
-    public List<Building> findAllActive() {
-        return buildingMapper.findAllActive();
+    public List<Building> findAllActive(boolean asc) {
+        List<Building> list = buildingMapper.findAllActive();
+        if (!asc) {
+            List<Building> reversed = new ArrayList<>(list);
+            Collections.reverse(reversed);
+            return reversed;
+        }
+        return list;
     }
 
     @Override

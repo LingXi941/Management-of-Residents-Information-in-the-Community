@@ -10,7 +10,7 @@ public interface BuildingService {
 
     List<Building> findAll();
 
-    List<Building> findAllActive();
+    List<Building> findAllActive(boolean asc);
 
     Building findById(Integer buildingId);
 

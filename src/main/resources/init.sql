@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS user (
     phone       VARCHAR(20)  NULL COMMENT '手机号',
     role        INT          NOT NULL DEFAULT 2 COMMENT '角色：1-管理员 2-普通住户',
     status      INT          NOT NULL DEFAULT 1 COMMENT '账号状态：0-禁用 1-正常',
+    approval_status TINYINT  NOT NULL DEFAULT 1 COMMENT '审批状态：0-待审批 1-已通过 2-已拒绝',
+    approved_by   INT          NULL COMMENT '审批人用户ID',
+    approve_time  DATETIME     NULL COMMENT '审批时间',
     create_time DATETIME     NULL DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
@@ -52,6 +55,7 @@ CREATE TABLE IF NOT EXISTS resident (
     unit        VARCHAR(20)  NOT NULL COMMENT '单元号',
     room        VARCHAR(20)  NOT NULL COMMENT '房间号',
     check_time  DATE         NULL COMMENT '入住时间',
+    resident_type TINYINT    NOT NULL DEFAULT 2 COMMENT '住户类型：1-户主 2-成员',
     remark      VARCHAR(200) NULL COMMENT '备注',
     CONSTRAINT fk_resident_user FOREIGN KEY (user_id) REFERENCES user(user_id),
     CONSTRAINT fk_resident_building FOREIGN KEY (building_id) REFERENCES building(building_id)
@@ -80,13 +84,27 @@ CREATE TABLE IF NOT EXISTS operate_log (
     CONSTRAINT fk_log_admin FOREIGN KEY (admin_id) REFERENCES admin(admin_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
 
+-- 7. 缴费记录表
+CREATE TABLE IF NOT EXISTS payment (
+    payment_id    INT AUTO_INCREMENT PRIMARY KEY COMMENT '缴费记录ID',
+    resident_id   INT            NOT NULL COMMENT '住户ID',
+    pay_year      INT            NOT NULL COMMENT '缴费年份',
+    pay_month     INT            NOT NULL COMMENT '缴费月份(1-12)',
+    rent          DECIMAL(10,2)  NULL DEFAULT 0.00 COMMENT '房租（元）',
+    utilities     DECIMAL(10,2)  NULL DEFAULT 0.00 COMMENT '水电天然气（元）',
+    property_fee  DECIMAL(10,2)  NULL DEFAULT 0.00 COMMENT '物业费（元）',
+    status        INT            NOT NULL DEFAULT 0 COMMENT '缴费状态：0-未缴 1-已缴',
+    create_time   DATETIME       NULL DEFAULT CURRENT_TIMESTAMP COMMENT '记录创建时间',
+    CONSTRAINT fk_payment_resident FOREIGN KEY (resident_id) REFERENCES resident(resident_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='缴费记录表';
+
 -- ============================================
 -- 初始化数据
 -- ============================================
 
 -- 默认管理员账号（密码 admin123 的 MD5 值）
-INSERT INTO user (username, pwd, real_name, role, status) VALUES
-('admin', '0192023a7bbd73250516f069df18b500', '系统管理员', 1, 1);
+INSERT INTO user (username, pwd, real_name, role, status, approval_status) VALUES
+('admin', '0192023a7bbd73250516f069df18b500', '系统管理员', 1, 1, 1);
 
 INSERT INTO admin (user_id, name, phone) VALUES
 (1, '系统管理员', '13800000000');
@@ -96,4 +114,32 @@ INSERT INTO building (building_name, address, status) VALUES
 ('1栋', '小区东侧', 1),
 ('2栋', '小区西侧', 1),
 ('3栋', '小区南侧', 1);
+
+-- 示例缴费记录（需先注册住户并关联resident表后才有数据）
+-- INSERT INTO payment (resident_id, pay_year, pay_month, rent, utilities, property_fee, status) VALUES
+-- (1, 2026, 1, 1500.00, 320.50, 200.00, 1),
+-- (1, 2026, 2, 1500.00, 298.00, 200.00, 1),
+-- (1, 2026, 3, 1500.00, 345.20, 200.00, 0),
+-- (1, 2026, 4, 1500.00, 310.00, 200.00, 0);
+
+-- ============================================
+-- 数据库迁移（已有数据库执行以下语句即可，无需重建）
+-- ============================================
+
+-- v1.1: 添加住户类型字段
+-- ALTER TABLE resident ADD COLUMN resident_type TINYINT NOT NULL DEFAULT 2 COMMENT '住户类型：1-户主 2-成员' AFTER check_time;
+
+-- v1.2: 添加缴费记录表（已包含在 CREATE TABLE IF NOT EXISTS 中）
+
+-- v1.3: 添加管理员审批状态字段
+-- ALTER TABLE user ADD COLUMN approval_status TINYINT NOT NULL DEFAULT 1 COMMENT '审批状态：0-待审批 1-已通过 2-已拒绝' AFTER status;
+-- UPDATE user SET approval_status = 1 WHERE role = 1;
+
+-- v1.4: 添加审批人和审批时间字段
+-- ALTER TABLE user ADD COLUMN approved_by INT NULL COMMENT '审批人用户ID' AFTER approval_status;
+-- ALTER TABLE user ADD COLUMN approve_time DATETIME NULL COMMENT '审批时间' AFTER approved_by;
+
+-- v1.5: 住户表 user_id 改为可空（管理员手动新增的住户无需关联账号）
+ALTER TABLE resident MODIFY COLUMN user_id INT NULL COMMENT '关联用户ID（管理员手动新增可为空）';
+
 

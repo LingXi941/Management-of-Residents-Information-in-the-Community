@@ -28,10 +28,11 @@ public class BuildingController {
         this.adminMapper = adminMapper;
     }
 
-    /** 查询所有楼栋（公开） */
+    /** 查询所有楼栋（公开），支持排序 */
     @GetMapping("/list")
-    public Result<List<Building>> list() {
-        return Result.ok(buildingService.findAllActive());
+    public Result<List<Building>> list(@RequestParam(defaultValue = "asc") String order) {
+        boolean asc = !"desc".equalsIgnoreCase(order);
+        return Result.ok(buildingService.findAllActive(asc));
     }
 
     /** 管理员新增楼栋 */

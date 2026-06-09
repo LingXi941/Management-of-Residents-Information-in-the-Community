@@ -30,6 +30,17 @@
                     <div class="form-group"><label>单元号 *</label><input type="text" id="unit" required></div>
                     <div class="form-group"><label>房间号 *</label><input type="text" id="room" required></div>
                 </div>
+                <div class="form-group">
+                    <label>住户身份</label>
+                    <div style="display:flex;gap:20px;padding-top:8px;">
+                        <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="residentType" value="1"> 户主
+                        </label>
+                        <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="residentType" value="2"> 成员
+                        </label>
+                    </div>
+                </div>
                 <div class="form-row"><div class="form-group"><label>入住时间</label><input type="date" id="checkTime"></div></div>
                 <div class="form-group"><label>备注</label><textarea id="remark"></textarea></div>
                 <button type="submit" class="btn btn-success">保存</button>
@@ -61,6 +72,10 @@
                 $('#buildingId').val(r.buildingId); $('#unit').val(r.unit);
                 $('#room').val(r.room); $('#checkTime').val(r.checkTime||'');
                 $('#remark').val(r.remark||'');
+                // 回填住户身份
+                if (r.residentType) {
+                    $('input[name="residentType"][value="'+r.residentType+'"]').prop('checked', true);
+                }
             } else { showToast('数据加载失败', 'error'); }
         });
 
@@ -72,6 +87,7 @@
                 phone: $('#phone').val(), emergency: $('#emergency').val(),
                 buildingId: parseInt($('#buildingId').val()), unit: $('#unit').val(),
                 room: $('#room').val(), checkTime: $('#checkTime').val(),
+                residentType: parseInt($('input[name="residentType"]:checked').val()),
                 remark: $('#remark').val()
             };
             $.ajax({

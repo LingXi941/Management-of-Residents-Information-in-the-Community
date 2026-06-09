@@ -15,8 +15,15 @@
         <div class="card">
             <h2>账号管理</h2>
             <table class="table">
-                <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>手机</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+                <thead><tr><th>ID</th><th>姓名</th><th>手机</th><th>住户身份</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
                 <tbody id="tableBody"><tr><td colspan="7" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+        <div class="card" style="margin-top:20px;">
+            <h2>管理员账号管理</h2>
+            <table class="table">
+                <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>手机</th><th>审批状态</th><th>审批人</th><th>注册时间</th><th>审批时间</th><th>操作</th></tr></thead>
+                <tbody id="pendingBody"><tr><td colspan="9" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
             </table>
         </div>
     </div>
@@ -25,7 +32,6 @@
     <script>
         initPage(true);
 
-        // 使用 fetch 加载用户列表
         function loadList() {
             fetch('/api/user/list')
                 .then(function(r) { return r.json(); })
@@ -33,13 +39,31 @@
                     if (res.code === 200) {
                         var html = '';
                         res.data.forEach(function(u) {
-                            html += '<tr><td>'+u.userId+'</td><td>'+u.username+'</td><td>'+ (u.realName||'') +'</td>'+
-                                '<td>'+ (u.phone||'') +'</td>'+
-                                '<td>'+ (u.status===1?'<span style="color:#27ae60;">正常</span>':'<span style="color:#e74c3c;">禁用</span>') +'</td>'+
-                                '<td>'+ (u.createTime||'') +'</td>'+
-                                '<td>'+(u.status===1?
-                                    '<button class="btn btn-danger btn-sm" onclick="toggleStatus('+u.userId+',0)">禁用</button>':
-                                    '<button class="btn btn-success btn-sm" onclick="toggleStatus('+u.userId+',1)">启用</button>')+'</td></tr>';
+                            var typeLabel = u.residentType === 1 ? '<span style="color:#e67e22;font-weight:bold;">户主</span>' : '<span style="color:#7f8c8d;">成员</span>';
+                            var changeBtn = '';
+                            if (u.residentId) {
+                                var newType = u.residentType === 1 ? 2 : 1;
+                                var btnLabel = u.residentType === 1 ? '设为成员' : '设为户主';
+                                var btnClass = u.residentType === 1 ? 'btn-primary' : 'btn-warning';
+                                changeBtn = '<button class="btn '+btnClass+' btn-sm" onclick="changeType('+u.residentId+','+newType+')">'+btnLabel+'</button> ';
+                            }
+                            var hasAccount = u.userId != null;
+                            var statusHtml = hasAccount
+                                ? (u.status === 1 ? '<span style="color:#27ae60;">正常</span>' : '<span style="color:#e74c3c;">禁用</span>')
+                                : '<span style="color:#999;">无账号</span>';
+                            var actionHtml = changeBtn;
+                            if (hasAccount) {
+                                actionHtml += u.status === 1
+                                    ? '<button class="btn btn-danger btn-sm" onclick="toggleStatus('+u.userId+',0)">禁用</button>'
+                                    : '<button class="btn btn-success btn-sm" onclick="toggleStatus('+u.userId+',1)">启用</button>';
+                            }
+                            html += '<tr><td>'+ (hasAccount ? u.userId : '-') +'</td>'+
+                                '<td>'+ (u.realName || '') +'</td>'+
+                                '<td>'+ (u.phone || '') +'</td>'+
+                                '<td>'+ typeLabel +'</td>'+
+                                '<td>'+ statusHtml +'</td>'+
+                                '<td>'+ (u.createTime || '') +'</td>'+
+                                '<td>'+ actionHtml +'</td></tr>';
                         });
                         if(!html)html='<tr><td colspan="7" style="text-align:center;color:#999;">暂无数据</td></tr>';
                         document.getElementById('tableBody').innerHTML = html;
@@ -47,7 +71,21 @@
                 });
         }
 
-        // 使用 jQuery.ajax 切换状态
+        function changeType(residentId, residentType) {
+            var label = residentType === 1 ? '户主' : '成员';
+            confirmDialog('确认将该账号设为' + label + '？', function() {
+                $.ajax({
+                    url: '/api/user/changeResidentType', type: 'POST',
+                    data: { residentId: residentId, residentType: residentType },
+                    success: function(res) {
+                        showToast(res.code===200?'操作成功':res.msg, res.code===200?'success':'error');
+                        if (res.code===200) loadList();
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
+
         function toggleStatus(userId, status) {
             $.ajax({
                 url: '/api/user/toggleStatus', type: 'POST',
@@ -61,6 +99,59 @@
         }
 
         loadList();
+        loadPending();
+
+        function loadPending() {
+            fetch('/api/user/pendingAdmins')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        var html = '';
+                        res.data.forEach(function(u) {
+                            var statusLabel = '', rowStyle = '';
+                            if (u.approvalStatus === 0) {
+                                statusLabel = '<span style="color:#f39c12;font-weight:bold;">待审批</span>';
+                            } else if (u.approvalStatus === 1) {
+                                statusLabel = '<span style="color:#27ae60;font-weight:bold;">已通过</span>';
+                            } else if (u.approvalStatus === 2) {
+                                statusLabel = '<span style="color:#e74c3c;font-weight:bold;">已拒绝</span>';
+                                rowStyle = ' style="opacity:0.6;"';
+                            }
+                            var actionHtml = '';
+                            if (u.approvalStatus === 0) {
+                                actionHtml = '<button class="btn btn-success btn-sm" onclick="approve('+u.userId+',1)">通过</button> '+
+                                    '<button class="btn btn-danger btn-sm" onclick="approve('+u.userId+',2)">拒绝</button>';
+                            } else {
+                                actionHtml = '<span style="color:#999;font-size:12px;">已完成</span>';
+                            }
+                            html += '<tr'+rowStyle+'><td>'+u.userId+'</td><td>'+u.username+'</td><td>'+ (u.realName||'') +'</td>'+
+                                '<td>'+ (u.phone||'') +'</td>'+
+                                '<td>'+ statusLabel +'</td>'+
+                                '<td>'+ (u.approvedByName||'-') +'</td>'+
+                                '<td>'+ (u.createTime||'') +'</td>'+
+                                '<td>'+ (u.approveTime||'-') +'</td>'+
+                                '<td>'+ actionHtml +'</td></tr>';
+                        });
+                        if(!html)html='<tr><td colspan="9" style="text-align:center;color:#999;">暂无管理员账号</td></tr>';
+                        document.getElementById('pendingBody').innerHTML = html;
+                    }
+                });
+        }
+
+        function approve(userId, approvalStatus) {
+            var label = approvalStatus === 1 ? '通过' : '拒绝';
+            confirmDialog('确认' + label + '该管理员注册申请？', function() {
+                $.ajax({
+                    url: '/api/user/approveAdmin', type: 'POST',
+                    data: { userId: userId, approvalStatus: approvalStatus },
+                    success: function(res) {
+                        showToast(res.code===200?'操作成功':res.msg, res.code===200?'success':'error');
+                        if (res.code===200) loadPending();
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
     </script>
 </body>
 </html>

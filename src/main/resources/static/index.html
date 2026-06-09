@@ -7,10 +7,13 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .announce-item { background:#fff; border:1px solid #e8e8e8; border-radius:6px; padding:18px; margin-bottom:14px; }
-        .announce-item .a-title { font-size:16px; font-weight:bold; color:#2c3e50; margin-bottom:6px; }
+        .announce-item .a-title { font-size:16px; font-weight:bold; color:#2c3e50; margin-bottom:6px; cursor:pointer; user-select:none; display:flex; align-items:center; gap:8px; }
+        .announce-item .a-title:hover { color:#3498db; }
+        .announce-item .a-title .toggle-icon { font-size:12px; transition:transform 0.2s; }
         .announce-item .a-time { font-size:12px; color:#999; margin-bottom:8px; }
-        .announce-item .a-body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:100px; overflow:hidden; position:relative; }
-        .announce-item .a-body::after { content:''; position:absolute; bottom:0; left:0; right:0; height:30px; background:linear-gradient(transparent, #fff); }
+        .announce-item .a-body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:400px; overflow-y:auto; padding-right:6px; }
+        .announce-item.collapsed .a-time,
+        .announce-item.collapsed .a-body { display:none; }
         .building-cards { display:flex; gap:15px; flex-wrap:wrap; }
         .building-card { background:#f0f7ff; padding:15px 25px; border-radius:6px; border-left:3px solid #3498db; }
         .building-card strong { display:block; font-size:16px; }
@@ -31,7 +34,13 @@
     <div class="container">
         <!-- 小区公告 -->
         <div class="card">
-            <h2>📢 小区公告</h2>
+            <h2>📢 小区公告
+                <span style="font-size:13px;font-weight:normal;margin-left:12px;">
+                    <a href="javascript:expandAll()" style="color:#3498db;">全部展开</a>
+                    <span style="color:#ccc;">|</span>
+                    <a href="javascript:collapseAll()" style="color:#e67e22;">全部折叠</a>
+                </span>
+            </h2>
             <div id="announceList"><p style="color:#999;">加载中...</p></div>
         </div>
 
@@ -54,11 +63,12 @@
                 .then(function(res) {
                     if (res.code === 200 && res.data.length > 0) {
                         var html = '';
-                        res.data.forEach(function(f) {
+                        res.data.forEach(function(f, idx) {
                             var body = f.content || '';
                             var hasFile = f.filePath && f.filePath.trim() !== '';
-                            html += '<div class="announce-item">' +
-                                '<div class="a-title">' + escapeHtml(f.fileName) + '</div>' +
+                            html += '<div class="announce-item" id="announce'+idx+'">' +
+                                '<div class="a-title" onclick="toggleAnnounce('+idx+')">' +
+                                '<span class="toggle-icon">▼</span>' + escapeHtml(f.fileName) + '</div>' +
                                 '<div class="a-time">发布时间：' + (f.uploadTime || '') +
                                 (hasFile ? ' | 📎 <a href="javascript:downloadAnnounce('+f.fileId+',\''+escapeJs(f.fileName)+'\')" style="color:#3498db;">下载附件</a>' : '') +
                                 '</div>';
@@ -115,6 +125,35 @@
         function escapeJs(s) {
             if (!s) return '';
             return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+        }
+
+        // 折叠/展开单个公告
+        function toggleAnnounce(idx) {
+            var el = document.getElementById('announce'+idx);
+            if (!el) return;
+            var icon = el.querySelector('.toggle-icon');
+            el.classList.toggle('collapsed');
+            icon.textContent = el.classList.contains('collapsed') ? '▶' : '▼';
+        }
+
+        // 全部展开
+        function expandAll() {
+            var items = document.querySelectorAll('.announce-item');
+            items.forEach(function(el) {
+                el.classList.remove('collapsed');
+                var icon = el.querySelector('.toggle-icon');
+                if (icon) icon.textContent = '▼';
+            });
+        }
+
+        // 全部折叠
+        function collapseAll() {
+            var items = document.querySelectorAll('.announce-item');
+            items.forEach(function(el) {
+                el.classList.add('collapsed');
+                var icon = el.querySelector('.toggle-icon');
+                if (icon) icon.textContent = '▶';
+            });
         }
 
         loadAnnouncements();

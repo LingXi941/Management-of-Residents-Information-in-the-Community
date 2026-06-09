@@ -11,10 +11,10 @@ import java.util.List;
 @Mapper
 public interface BuildingMapper {
 
-    @Select("SELECT * FROM building ORDER BY building_id")
+    @Select("SELECT * FROM building ORDER BY CAST(REPLACE(building_name, '栋', '') AS UNSIGNED)")
     List<Building> findAll();
 
-    @Select("SELECT * FROM building WHERE status = 1 ORDER BY building_id")
+    @Select("SELECT * FROM building WHERE status = 1 ORDER BY CAST(REPLACE(building_name, '栋', '') AS UNSIGNED)")
     List<Building> findAllActive();
 
     @Select("SELECT * FROM building WHERE building_id = #{buildingId}")

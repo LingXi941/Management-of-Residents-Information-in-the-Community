@@ -30,6 +30,41 @@
                 <label>手机号</label>
                 <input type="text" id="phone" placeholder="请输入手机号">
             </div>
+            <div class="form-group">
+                <label>账户类型 *</label>
+                <div style="display:flex;gap:20px;padding-top:8px;">
+                    <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="radio" name="role" value="2" checked onchange="toggleRole()"> 住户
+                    </label>
+                    <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="radio" name="role" value="1" onchange="toggleRole()"> 管理员
+                    </label>
+                </div>
+            </div>
+            <div id="residentSection">
+            <div class="form-group">
+                <label>所属楼栋</label>
+                <select id="buildingId"><option value="">请选择楼栋</option></select>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>单元号</label><input type="text" id="unit" placeholder="如：1单元"></div>
+                <div class="form-group"><label>房间号</label><input type="text" id="room" placeholder="如：101"></div>
+            </div>
+            <div class="form-group">
+                <label>住户身份</label>
+                <div style="display:flex;gap:20px;padding-top:8px;">
+                    <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="radio" name="residentType" value="1"> 户主
+                    </label>
+                    <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="radio" name="residentType" value="2" checked> 成员
+                    </label>
+                </div>
+            </div>
+            </div>
+            <div id="adminHint" style="display:none;padding:12px;background:#fff3cd;border-radius:6px;margin-bottom:16px;color:#856404;font-size:14px;">
+                ⚠ 注册管理员需等待现有管理员审批通过后方可登录
+            </div>
             <button type="submit" class="btn btn-primary" style="width:100%;">注 册</button>
         </form>
         <div class="tip">已有账号？<a href="/login.html">立即登录</a></div>
@@ -39,6 +74,22 @@
     <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="/js/common.js"></script>
     <script>
+        // 切换账户类型显示
+        function toggleRole() {
+            var isAdmin = parseInt($('input[name="role"]:checked').val()) === 1;
+            $('#residentSection').toggle(!isAdmin);
+            $('#adminHint').toggle(isAdmin);
+        }
+
+        // 加载楼栋下拉
+        $.get('/api/building/list', function(res) {
+            if (res.code === 200) {
+                res.data.forEach(function(b) {
+                    $('#buildingId').append('<option value="'+b.buildingId+'">'+b.buildingName+'</option>');
+                });
+            }
+        });
+
         // 使用 jQuery.ajax 提交注册
         $('#registerForm').on('submit', function(e) {
             e.preventDefault();
@@ -46,18 +97,28 @@
             if (pwd !== $('#confirmPwd').val()) {
                 showToast('两次密码不一致', 'error'); return;
             }
+            var role = parseInt($('input[name="role"]:checked').val());
             var data = {
                 username: $('#username').val(), pwd: pwd,
-                realName: $('#realName').val(), phone: $('#phone').val()
+                realName: $('#realName').val(), phone: $('#phone').val(),
+                role: role
             };
+            // 住户角色时携带楼栋/单元/房号/身份
+            if (role === 2) {
+                data.buildingId = $('#buildingId').val() ? parseInt($('#buildingId').val()) : null;
+                data.unit = $('#unit').val();
+                data.room = $('#room').val();
+                data.residentType = parseInt($('input[name="residentType"]:checked').val());
+            }
             $.ajax({
                 url: '/api/user/register', type: 'POST',
                 contentType: 'application/json',
                 data: JSON.stringify(data),
                 success: function(res) {
                     if (res.code === 200) {
-                        showToast('注册成功，请登录', 'success');
-                        setTimeout(function() { window.location.href = '/login.html'; }, 1500);
+                        var msg = role === 1 ? '注册成功，请等待管理员审批后登录' : '注册成功，请登录';
+                        showToast(msg, 'success');
+                        setTimeout(function() { window.location.href = '/login.html'; }, 2000);
                     } else {
                         showToast(res.msg, 'error');
                     }

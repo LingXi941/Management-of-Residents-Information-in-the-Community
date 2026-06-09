@@ -52,9 +52,18 @@
     "username": "zhangsan",    // String, 必填, 登录账号
     "pwd": "123456",           // String, 必填, 明文密码（后端 MD5 加密存储）
     "realName": "张三",        // String, 选填, 真实姓名
-    "phone": "13800138000"     // String, 选填, 手机号
+    "phone": "13800138000",    // String, 选填, 手机号
+    "role": 2,                 // Integer, 选填, 账户类型：1-管理员 2-住户（默认2）
+    "buildingId": 1,           // Integer, 选填, 所属楼栋ID（role=2时有效）
+    "unit": "1单元",           // String, 选填, 单元号（role=2时有效）
+    "room": "101",             // String, 选填, 房间号（role=2时有效）
+    "residentType": 1          // Integer, 选填, 住户类型：1-户主 2-成员（默认2，role=2时有效）
 }
 ```
+
+> **管理员注册**：当 `role=1` 时，用户创建后 `approval_status=0`（待审批），无法立即登录。
+> 需等待现有管理员在「账号管理 → 管理员注册审批」中通过后，才能登录。
+> **住户注册**：当 `role=2`（或不传）时，自动创建住户记录，`approval_status=1`（自动通过）。
 
 **成功响应：**
 
@@ -70,8 +79,9 @@
 
 > **自动关联功能**：注册成功后，系统会自动创建一条住户记录（`resident` 表）。
 > 姓名字段取自注册时的 `realName`（若未填则用 `username`），手机号取自 `phone`；
-> 身份证默认「待完善」，楼栋默认取系统中第一个楼栋，单元/房号默认「待分配」。
-> 用户可在登录后通过「个人信息」页面补充完善，或由管理员编辑。
+> 身份证默认「待完善」，楼栋/单元/房号优先使用注册时填写的值（未填则为默认值）；
+> 住户类型取自 `residentType`（默认2-成员）。若选择「户主」且该房间已存在户主，注册会失败。
+> 用户可在登录后通过「个人中心」页面补充完善信息，或由管理员编辑。
 
 ---
 
@@ -121,6 +131,8 @@
 { "code": 500, "msg": "账号不存在" }
 { "code": 500, "msg": "密码错误" }
 { "code": 500, "msg": "账号已被禁用，请联系管理员" }
+{ "code": 500, "msg": "管理员账号正在等待审批，请耐心等待" }
+{ "code": 500, "msg": "管理员注册申请已被拒绝" }
 ```
 
 ---
@@ -187,6 +199,8 @@
             "realName": "张三",
             "phone": "13800138000",
             "status": 1,       // 0-禁用  1-正常
+            "residentType": 1,  // 1-户主  2-成员
+            "residentId": 1,    // 关联的住户ID
             "createTime": "2026-06-01T12:00:00"
         }
     ]
@@ -224,6 +238,118 @@
 ```json
 { "code": 200, "msg": "操作成功", "data": null }
 ```
+
+---
+
+### 2.7 修改住户类型（户主/成员）
+
+> 需管理员权限。将住户设为户主时会校验该房间是否已存在户主。
+
+| 项目 | 内容 |
+|---|---|
+| URL | `/api/user/changeResidentType` |
+| 方法 | POST |
+| Content-Type | application/x-www-form-urlencoded |
+| 前端 AJAX | **jQuery.ajax** |
+
+**请求参数（Form Data）：**
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| residentId | Integer | 是 | 住户 ID |
+| residentType | Integer | 是 | 1-户主  2-成员 |
+
+**成功响应：**
+
+```json
+{ "code": 200, "msg": "已设为户主", "data": null }
+```
+
+**错误响应（房间已有户主）：**
+
+```json
+{ "code": 500, "msg": "该房间（1单元101室）已存在户主「张三」，一个房间只能有一个户主" }
+```
+
+> **同步机制**：修改后会在「住户管理」页面同步更新该账号的住户身份展示。
+
+---
+
+### 2.8 查询待审批管理员
+
+> 需管理员权限。返回所有管理员账号（role=1），按审批状态排序（待审批优先），含审批人信息。
+
+| 项目 | 内容 |
+|---|---|
+| URL | `/api/user/pendingAdmins` |
+| 方法 | GET |
+| 前端 AJAX | **fetch** |
+
+**成功响应：**
+
+```json
+{
+    "code": 200,
+    "data": [
+        {
+            "userId": 5,
+            "username": "admin2",
+            "realName": "李四",
+            "phone": "13900139000",
+            "role": 1,
+            "status": 1,
+            "approvalStatus": 0,
+            "approvedBy": null,
+            "approvedByName": null,
+            "approveTime": null,
+            "createTime": "2026-06-09T14:30:00"
+        },
+        {
+            "userId": 1,
+            "username": "admin",
+            "realName": "系统管理员",
+            "approvalStatus": 1,
+            "approvedBy": null,
+            "approvedByName": null,
+            "approveTime": null,
+            "createTime": "2026-06-01T10:00:00"
+        }
+    ]
+}
+```
+
+> - `approvalStatus`：0-待审批（黄色高亮） 1-已通过（绿色） 2-已拒绝（红色半透明）
+> - `approvedByName`：审批人姓名，仅审批后显示；`approveTime`：审批时间
+> - 待审批记录显示 [通过] [拒绝] 按钮；已处理记录显示「已完成」
+
+---
+
+### 2.9 审批管理员注册
+
+> 需管理员权限。通过或拒绝管理员的注册申请，自动记录审批人和审批时间。
+
+| 项目 | 内容 |
+|---|---|
+| URL | `/api/user/approveAdmin` |
+| 方法 | POST |
+| Content-Type | application/x-www-form-urlencoded |
+| 前端 AJAX | **jQuery.ajax** |
+
+**请求参数（Form Data）：**
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| userId | Integer | 是 | 待审批的用户 ID |
+| approvalStatus | Integer | 是 | 1-通过  2-拒绝 |
+
+**成功响应：**
+
+```json
+{ "code": 200, "msg": "已通过", "data": null }
+```
+
+> 审批通过后：`approval_status=1`、记录审批人 `approved_by` 和 `approve_time`，用户即可登录。
+> 审批拒绝后：`approval_status=2`，同时记录审批人和时间，用户登录时提示「管理员注册申请已被拒绝」。
 
 ---
 
@@ -274,6 +400,7 @@
                 "unit": "1单元",
                 "room": "101",
                 "checkTime": "2026-01-15",
+                "residentType": 1,               // 1-户主  2-成员
                 "remark": null
             }
         ]
@@ -317,6 +444,7 @@
         "unit": "1单元",
         "room": "101",
         "checkTime": "2026-01-15",
+        "residentType": 1,                       // 1-户主  2-成员
         "remark": null
     }
 }
@@ -355,7 +483,6 @@
 
 ```json
 {
-    "userId": 2,              // Integer, 必填, 关联的用户 ID
     "name": "张三",            // String, 必填
     "gender": "男",           // String, 选填
     "idCard": "440123199001011234",  // String, 必填
@@ -364,6 +491,7 @@
     "buildingId": 1,          // Integer, 必填
     "unit": "1单元",          // String, 必填
     "room": "101",            // String, 必填
+    "residentType": 1,        // Integer, 必填, 1-户主 2-成员
     "checkTime": "2026-01-15",// String, 选填, 日期格式 yyyy-MM-dd
     "remark": ""              // String, 选填
 }
@@ -401,6 +529,7 @@
     "buildingId": 1,
     "unit": "2单元",
     "room": "202",
+    "residentType": 1,
     "checkTime": "2026-03-01",
     "remark": "已搬家"
 }
@@ -780,23 +909,26 @@ fetch('/api/file/download?fileId=' + fileId)
 | 4 | /api/user/current | GET | 是 | 通用 | jQuery.ajax |
 | 5 | /api/user/list | GET | 是 | 管理员 | fetch |
 | 6 | /api/user/toggleStatus | POST | 是 | 管理员 | jQuery.ajax |
-| 7 | /api/resident/page | GET | 否 | 公开 | fetch |
-| 8 | /api/resident/detail | GET | 否 | 公开 | jQuery.ajax |
-| 9 | /api/resident/myInfo | GET | 是 | 住户 | XMLHttpRequest |
-| 10 | /api/resident/add | POST | 是 | 管理员 | jQuery.ajax |
-| 11 | /api/resident/update | POST | 是 | 管理员 | jQuery.ajax |
-| 12 | /api/resident/updateMyInfo | POST | 是 | 住户 | jQuery.ajax |
-| 13 | /api/resident/delete | POST | 是 | 管理员 | jQuery.ajax |
-| 14 | /api/building/list | GET | 否 | 公开 | XMLHttpRequest |
-| 15 | /api/building/add | POST | 是 | 管理员 | jQuery.ajax |
-| 16 | /api/building/update | POST | 是 | 管理员 | jQuery.ajax |
-| 17 | /api/building/delete | POST | 是 | 管理员 | jQuery.ajax |
-| 18 | /api/file/list | GET | 否 | 公开 | fetch |
-| 19 | /api/file/upload | POST | 是 | 管理员 | jQuery.ajax |
-| 20 | /api/file/update | POST | 是 | 管理员 | jQuery.ajax |
-| 21 | /api/file/download | GET | 否 | 公开 | fetch |
-| 22 | /api/file/delete | POST | 是 | 管理员 | jQuery.ajax |
-| 23 | /api/log/list | GET | 是 | 管理员 | fetch |
+| 7 | /api/user/changeResidentType | POST | 是 | 管理员 | jQuery.ajax |
+| 8 | /api/user/pendingAdmins | GET | 是 | 管理员 | fetch |
+| 9 | /api/user/approveAdmin | POST | 是 | 管理员 | jQuery.ajax |
+| 10 | /api/resident/page | GET | 否 | 公开 | fetch |
+| 11 | /api/resident/detail | GET | 否 | 公开 | jQuery.ajax |
+| 12 | /api/resident/myInfo | GET | 是 | 住户 | XMLHttpRequest |
+| 13 | /api/resident/add | POST | 是 | 管理员 | jQuery.ajax |
+| 14 | /api/resident/update | POST | 是 | 管理员 | jQuery.ajax |
+| 15 | /api/resident/updateMyInfo | POST | 是 | 住户 | jQuery.ajax |
+| 16 | /api/resident/delete | POST | 是 | 管理员 | jQuery.ajax |
+| 17 | /api/building/list | GET | 否 | 公开 | XMLHttpRequest |
+| 18 | /api/building/add | POST | 是 | 管理员 | jQuery.ajax |
+| 19 | /api/building/update | POST | 是 | 管理员 | jQuery.ajax |
+| 20 | /api/building/delete | POST | 是 | 管理员 | jQuery.ajax |
+| 21 | /api/file/list | GET | 否 | 公开 | fetch |
+| 22 | /api/file/upload | POST | 是 | 管理员 | jQuery.ajax |
+| 23 | /api/file/update | POST | 是 | 管理员 | jQuery.ajax |
+| 24 | /api/file/download | GET | 否 | 公开 | fetch |
+| 25 | /api/file/delete | POST | 是 | 管理员 | jQuery.ajax |
+| 26 | /api/log/list | GET | 是 | 管理员 | fetch |
 
 ---
 

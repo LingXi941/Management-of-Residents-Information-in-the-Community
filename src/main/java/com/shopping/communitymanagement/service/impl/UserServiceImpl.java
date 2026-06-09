@@ -36,13 +36,34 @@ public class UserServiceImpl implements UserService {
         if (exist != null) {
             throw new RuntimeException("用户名已存在");
         }
+
+        // 管理员注册：需等待现有管理员审批，不创建住户记录
+        if (user.getRole() != null && user.getRole() == 1) {
+            user.setPwd(MD5Util.encrypt(user.getPwd()));
+            user.setStatus(1);
+            user.setApprovalStatus(0);  // 待审批
+            userMapper.insert(user);
+            return user;
+        }
+
+        // 普通住户注册逻辑（保持不变）
+        Integer residentType = user.getResidentType();
+        if (residentType != null && residentType == 1) {
+            Resident existingHolder = residentMapper.findHouseholderByRoom(
+                    user.getBuildingId(), user.getUnit(), user.getRoom());
+            if (existingHolder != null) {
+                throw new RuntimeException("该房间已存在户主「" + existingHolder.getName()
+                        + "」，请选择「成员」身份注册");
+            }
+        }
+
         user.setPwd(MD5Util.encrypt(user.getPwd()));
         user.setRole(2);
         user.setStatus(1);
+        user.setApprovalStatus(1);  // 住户自动通过
         userMapper.insert(user);
 
-        // 自动创建住户记录，使用注册时填写的信息
-        // 缺失的必填字段（身份证、楼栋、单元、房号）使用待完善占位
+        // 自动创建住户记录
         List<Building> buildings = buildingMapper.findAll();
         if (!buildings.isEmpty()) {
             Resident resident = new Resident();
@@ -50,9 +71,10 @@ public class UserServiceImpl implements UserService {
             resident.setName(user.getRealName() != null ? user.getRealName() : user.getUsername());
             resident.setPhone(user.getPhone() != null ? user.getPhone() : "");
             resident.setIdCard("待完善");
-            resident.setBuildingId(buildings.get(0).getBuildingId());
-            resident.setUnit("待分配");
-            resident.setRoom("待分配");
+            resident.setBuildingId(user.getBuildingId() != null ? user.getBuildingId() : buildings.get(0).getBuildingId());
+            resident.setUnit(user.getUnit() != null ? user.getUnit() : "待分配");
+            resident.setRoom(user.getRoom() != null ? user.getRoom() : "待分配");
+            resident.setResidentType(residentType != null ? residentType : 2);
             residentMapper.insert(resident);
         }
         return user;
@@ -66,6 +88,12 @@ public class UserServiceImpl implements UserService {
         }
         if (user.getStatus() == 0) {
             throw new RuntimeException("账号已被禁用，请联系管理员");
+        }
+        if (user.getRole() == 1 && user.getApprovalStatus() != null && user.getApprovalStatus() == 0) {
+            throw new RuntimeException("管理员账号正在等待审批，请耐心等待");
+        }
+        if (user.getRole() == 1 && user.getApprovalStatus() != null && user.getApprovalStatus() == 2) {
+            throw new RuntimeException("管理员注册申请已被拒绝");
         }
         String encryptPwd = MD5Util.encrypt(password);
         if (!encryptPwd.equals(user.getPwd())) {
@@ -99,5 +127,31 @@ public class UserServiceImpl implements UserService {
     @Override
     public List<User> findAllResidents() {
         return userMapper.findAllResidents();
+    }
+
+    @Override
+    public List<User> findPendingAdmins() {
+        return userMapper.findPendingAdmins();
+    }
+
+    @Override
+    public List<User> findAllAdmins() {
+        return userMapper.findAllAdmins();
+    }
+
+    @Override
+    public boolean approveAdmin(Integer userId, Integer approvalStatus, Integer approvedBy) {
+        userMapper.updateApprovalStatus(userId, approvalStatus, approvedBy);
+        return true;
+    }
+
+    @Override
+    public boolean updateProfile(Integer userId, String realName, String phone) {
+        User user = new User();
+        user.setUserId(userId);
+        user.setRealName(realName);
+        user.setPhone(phone);
+        userMapper.update(user);
+        return true;
     }
 }

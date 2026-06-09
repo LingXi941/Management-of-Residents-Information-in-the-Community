@@ -4,6 +4,7 @@ import com.shopping.communitymanagement.common.Result;
 import com.shopping.communitymanagement.entity.User;
 import com.shopping.communitymanagement.mapper.AdminMapper;
 import com.shopping.communitymanagement.service.OperateLogService;
+import com.shopping.communitymanagement.service.ResidentService;
 import com.shopping.communitymanagement.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.*;
@@ -20,11 +21,14 @@ public class UserController {
     private final UserService userService;
     private final OperateLogService operateLogService;
     private final AdminMapper adminMapper;
+    private final ResidentService residentService;
 
-    public UserController(UserService userService, OperateLogService operateLogService, AdminMapper adminMapper) {
+    public UserController(UserService userService, OperateLogService operateLogService,
+                          AdminMapper adminMapper, ResidentService residentService) {
         this.userService = userService;
         this.operateLogService = operateLogService;
         this.adminMapper = adminMapper;
+        this.residentService = residentService;
     }
 
     /** 用户注册 */
@@ -89,10 +93,46 @@ public class UserController {
         return Result.ok("操作成功", null);
     }
 
-    private void checkAdmin(HttpSession session) {
+    /** 管理员修改住户类型（户主/成员） */
+    @PostMapping("/changeResidentType")
+    public Result<?> changeResidentType(@RequestParam Integer residentId,
+                                        @RequestParam Integer residentType,
+                                        HttpSession session) {
+        checkAdmin(session);
+        residentService.changeResidentType(residentId, residentType);
+        String typeName = residentType == 1 ? "户主" : "成员";
+        logAction(session, "角色定位", "将住户ID" + residentId + "设为" + typeName);
+        return Result.ok("已设为" + typeName, null);
+    }
+
+    /** 查询待审批的管理员注册 */
+    @GetMapping("/pendingAdmins")
+    public Result<List<User>> pendingAdmins(HttpSession session) {
+        checkAdmin(session);
+        List<User> list = userService.findAllAdmins();
+        return Result.ok(list);
+    }
+
+    /** 审批管理员注册（通过/拒绝） */
+    @PostMapping("/approveAdmin")
+    public Result<?> approveAdmin(@RequestParam Integer userId,
+                                  @RequestParam Integer approvalStatus,
+                                  HttpSession session) {
+        User admin = checkAdmin(session);
+        if (approvalStatus != 1 && approvalStatus != 2) {
+            return Result.fail("审批状态非法");
+        }
+        userService.approveAdmin(userId, approvalStatus, admin.getUserId());
+        String action = approvalStatus == 1 ? "通过" : "拒绝";
+        logAction(session, "管理员审批", action + "用户ID" + userId + "的管理员注册申请");
+        return Result.ok("已" + action, null);
+    }
+
+    private User checkAdmin(HttpSession session) {
         User user = (User) session.getAttribute("user");
         if (user == null) throw new RuntimeException("未登录");
         if (user.getRole() != 1) throw new RuntimeException("无管理员权限");
+        return user;
     }
 
     private void logAction(HttpSession session, String type, String desc) {

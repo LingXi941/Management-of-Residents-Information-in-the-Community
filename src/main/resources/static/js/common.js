@@ -37,9 +37,60 @@ function showToast(msg, type) {
     setTimeout(function() { div.style.opacity = '0'; setTimeout(function() { div.remove(); }, 300); }, 2000);
 }
 
-// 确认弹窗
+// 确认弹窗（自定义模态框）
 function confirmDialog(msg, callback) {
-    if (confirm(msg)) { callback(); }
+    // 移除已存在的确认弹窗
+    var existing = document.getElementById('customConfirmOverlay');
+    if (existing) existing.remove();
+
+    var overlay = document.createElement('div');
+    overlay.id = 'customConfirmOverlay';
+    overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;' +
+        'background:rgba(0,0,0,0.45);z-index:10000;display:flex;justify-content:center;align-items:center;';
+
+    var box = document.createElement('div');
+    box.style.cssText = 'background:#fff;border-radius:8px;padding:28px 32px;max-width:400px;width:90%;' +
+        'box-shadow:0 4px 20px rgba(0,0,0,0.25);text-align:center;';
+
+    var icon = document.createElement('div');
+    icon.style.cssText = 'font-size:36px;margin-bottom:12px;';
+    icon.textContent = '⚠️';
+
+    var p = document.createElement('p');
+    p.style.cssText = 'font-size:16px;color:#333;margin:0 0 24px;line-height:1.6;';
+    p.textContent = msg;
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;gap:12px;justify-content:center;';
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.textContent = '取消';
+    cancelBtn.style.cssText = 'padding:8px 24px;border:1px solid #ccc;border-radius:4px;' +
+        'background:#f5f5f5;color:#666;cursor:pointer;font-size:14px;';
+    cancelBtn.onclick = function() { overlay.remove(); };
+
+    var okBtn = document.createElement('button');
+    okBtn.textContent = '确定';
+    okBtn.style.cssText = 'padding:8px 24px;border:none;border-radius:4px;' +
+        'background:#e74c3c;color:#fff;cursor:pointer;font-size:14px;';
+    okBtn.onclick = function() {
+        overlay.remove();
+        callback();
+    };
+
+    btnRow.appendChild(cancelBtn);
+    btnRow.appendChild(okBtn);
+    box.appendChild(icon);
+    box.appendChild(p);
+    box.appendChild(btnRow);
+    overlay.appendChild(box);
+
+    // 点击遮罩关闭
+    overlay.onclick = function(e) {
+        if (e.target === overlay) overlay.remove();
+    };
+
+    document.body.appendChild(overlay);
 }
 
 // 退出登录

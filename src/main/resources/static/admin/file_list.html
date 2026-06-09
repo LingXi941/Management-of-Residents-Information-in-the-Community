@@ -6,10 +6,15 @@
     <link rel="stylesheet" href="/css/style.css">
     <style>
         .announce-card { background:#fff; border:1px solid #e0e0e0; border-radius:6px; padding:18px; margin-bottom:12px; }
-        .announce-card .title { font-size:17px; font-weight:bold; color:#2c3e50; margin-bottom:8px; }
+        .announce-card .title { font-size:17px; font-weight:bold; color:#2c3e50; margin-bottom:8px; cursor:pointer; user-select:none; display:flex; align-items:center; gap:8px; }
+        .announce-card .title:hover { color:#3498db; }
+        .announce-card .title .toggle-icon { font-size:12px; transition:transform 0.2s; }
         .announce-card .time { font-size:12px; color:#999; margin-bottom:8px; }
-        .announce-card .body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:120px; overflow:hidden; }
+        .announce-card .body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:400px; overflow-y:auto; padding-right:6px; }
         .announce-card .actions { margin-top:10px; }
+        .announce-card.collapsed .time,
+        .announce-card.collapsed .body,
+        .announce-card.collapsed .actions { display:none; }
         .modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:999;justify-content:center;align-items:center; }
         .modal-overlay.active { display:flex; }
         .modal-box { background:#fff; border-radius:8px; padding:30px; width:650px; max-height:80vh; overflow-y:auto; }
@@ -36,7 +41,13 @@
 
         <!-- 公告列表 -->
         <div class="card">
-            <h2>公告列表</h2>
+            <h2>公告列表
+                <span style="font-size:13px;font-weight:normal;margin-left:12px;">
+                    <a href="javascript:expandAll()" style="color:#3498db;">全部展开</a>
+                    <span style="color:#ccc;">|</span>
+                    <a href="javascript:collapseAll()" style="color:#e67e22;">全部折叠</a>
+                </span>
+            </h2>
             <div id="announceList"><p style="color:#999;">加载中...</p></div>
         </div>
     </div>
@@ -93,11 +104,12 @@
                 .then(function(res) {
                     if (res.code === 200 && res.data.length > 0) {
                         var html = '';
-                        res.data.forEach(function(f) {
+                        res.data.forEach(function(f, idx) {
                             var body = f.content || '';
                             var hasFile = f.filePath && f.filePath.trim() !== '';
-                            html += '<div class="announce-card">' +
-                                '<div class="title">' + escapeHtml(f.fileName) + '</div>' +
+                            html += '<div class="announce-card" id="card'+idx+'">' +
+                                '<div class="title" onclick="toggleCard('+idx+')">' +
+                                '<span class="toggle-icon">▼</span>' + escapeHtml(f.fileName) + '</div>' +
                                 '<div class="time">发布时间：' + (f.uploadTime || '') +
                                 (hasFile ? ' <span style="color:#3498db;">📎 有附件</span>' : '') + '</div>';
                             if (body) {
@@ -169,6 +181,35 @@
         function escapeJs(s) {
             if (!s) return '';
             return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+        }
+
+        // 折叠/展开单个公告
+        function toggleCard(idx) {
+            var el = document.getElementById('card'+idx);
+            if (!el) return;
+            var icon = el.querySelector('.toggle-icon');
+            el.classList.toggle('collapsed');
+            icon.textContent = el.classList.contains('collapsed') ? '▶' : '▼';
+        }
+
+        // 全部展开
+        function expandAll() {
+            var items = document.querySelectorAll('.announce-card');
+            items.forEach(function(el) {
+                el.classList.remove('collapsed');
+                var icon = el.querySelector('.toggle-icon');
+                if (icon) icon.textContent = '▼';
+            });
+        }
+
+        // 全部折叠
+        function collapseAll() {
+            var items = document.querySelectorAll('.announce-card');
+            items.forEach(function(el) {
+                el.classList.add('collapsed');
+                var icon = el.querySelector('.toggle-icon');
+                if (icon) icon.textContent = '▶';
+            });
         }
 
         loadList();

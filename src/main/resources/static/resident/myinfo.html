@@ -4,6 +4,15 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的信息 - 小区住户管理系统</title>
     <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .payment-table { width:100%; border-collapse:collapse; margin-top:10px; }
+        .payment-table th, .payment-table td { padding:12px 14px; text-align:center; border-bottom:1px solid #eee; font-size:14px; }
+        .payment-table th { background:#f8f9fa; font-weight:bold; color:#555; }
+        .payment-table tr:hover { background:#f1f8fe; }
+        .status-paid { color:#27ae60; font-weight:bold; }
+        .status-unpaid { color:#e74c3c; font-weight:bold; }
+        .total-row { background:#f0f7ff; font-weight:bold; }
+    </style>
 </head>
 <body>
     <nav class="navbar">
@@ -14,7 +23,8 @@
     <div class="container">
         <div class="card">
             <h2>我的信息</h2>
-            <div id="infoContent"><p style="color:#999;">加载中...</p></div>
+            <p style="color:#888;margin-bottom:20px;">每月房租、水电天然气、物业费缴费情况</p>
+            <div id="paymentContent"><p style="color:#999;">加载中...</p></div>
         </div>
     </div>
     <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
@@ -22,53 +32,60 @@
     <script>
         initPage(false);
 
-        // 使用 XMLHttpRequest 查询个人信息
-        function loadMyInfo() {
-            var xhr = new XMLHttpRequest();
-            xhr.open('GET', '/api/resident/myInfo', true);
-            xhr.onreadystatechange = function() {
-                if (xhr.readyState === 4 && xhr.status === 200) {
-                    var res = JSON.parse(xhr.responseText);
-                    if (res.code === 200 && res.data) {
-                        renderInfo(res.data);
+        // 使用 fetch 加载缴费记录
+        function loadPayments() {
+            fetch('/api/payment/myList')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200 && res.data && res.data.length > 0) {
+                        renderPayments(res.data);
                     } else {
-                        document.getElementById('infoContent').innerHTML =
-                            '<p style="color:#999;">暂无住户信息，请联系管理员登记</p>';
+                        document.getElementById('paymentContent').innerHTML =
+                            '<p style="color:#999;text-align:center;padding:40px 0;">暂无缴费记录</p>';
                     }
-                }
-            };
-            xhr.send();
-        }
-
-        function renderInfo(r) {
-            var h = '<form id="infoForm">' +
-                '<div class="form-row"><div class="form-group"><label>姓名</label><input value="'+r.name+'" readonly></div>' +
-                '<div class="form-group"><label>性别</label><input value="'+ (r.gender||'') +'" readonly></div></div>' +
-                '<div class="form-row"><div class="form-group"><label>身份证号</label><input value="'+r.idCard+'" readonly></div>' +
-                '<div class="form-group"><label>联系电话</label><input id="phone" value="'+ (r.phone||'') +'"></div></div>' +
-                '<div class="form-group"><label>紧急联系人</label><input id="emergency" value="'+ (r.emergency||'') +'"></div>' +
-                '<div class="form-row"><div class="form-group"><label>楼栋</label><input value="'+ (r.buildingName||r.buildingId) +'" readonly></div>' +
-                '<div class="form-group"><label>单元</label><input value="'+r.unit+'" readonly></div>' +
-                '<div class="form-group"><label>房号</label><input value="'+r.room+'" readonly></div></div>' +
-                '<button type="submit" class="btn btn-primary">保存修改</button></form>';
-            document.getElementById('infoContent').innerHTML = h;
-
-            // 使用 jQuery.ajax 提交修改
-            $('#infoForm').on('submit', function(e) {
-                e.preventDefault();
-                $.ajax({
-                    url: '/api/resident/updateMyInfo', type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify({ phone: $('#phone').val(), emergency: $('#emergency').val() }),
-                    success: function(res) {
-                        showToast(res.code === 200 ? '修改成功' : res.msg, res.code === 200 ? 'success' : 'error');
-                    },
-                    error: function() { showToast('网络异常', 'error'); }
+                })
+                .catch(function() {
+                    document.getElementById('paymentContent').innerHTML =
+                        '<p style="color:#999;text-align:center;padding:40px 0;">加载失败，请刷新重试</p>';
                 });
-            });
         }
 
-        loadMyInfo();
+        function renderPayments(list) {
+            var html = '<table class="payment-table"><thead><tr>' +
+                '<th>年月</th><th>房租（元）</th><th>水电天然气（元）</th><th>物业费（元）</th>' +
+                '<th>合计（元）</th><th>状态</th></tr></thead><tbody>';
+            var totalRent = 0, totalUtilities = 0, totalProperty = 0;
+            list.forEach(function(p) {
+                var rent = p.rent || 0;
+                var utilities = p.utilities || 0;
+                var propertyFee = p.propertyFee || 0;
+                var sum = rent + utilities + propertyFee;
+                totalRent += rent;
+                totalUtilities += utilities;
+                totalProperty += propertyFee;
+                var statusHtml = p.status === 1
+                    ? '<span class="status-paid">已缴</span>'
+                    : '<span class="status-unpaid">未缴</span>';
+                html += '<tr>' +
+                    '<td>' + p.payYear + '年' + p.payMonth + '月</td>' +
+                    '<td>¥' + rent.toFixed(2) + '</td>' +
+                    '<td>¥' + utilities.toFixed(2) + '</td>' +
+                    '<td>¥' + propertyFee.toFixed(2) + '</td>' +
+                    '<td>¥' + sum.toFixed(2) + '</td>' +
+                    '<td>' + statusHtml + '</td></tr>';
+            });
+            // 合计行
+            var grandTotal = totalRent + totalUtilities + totalProperty;
+            html += '<tr class="total-row"><td>合计</td>' +
+                '<td>¥' + totalRent.toFixed(2) + '</td>' +
+                '<td>¥' + totalUtilities.toFixed(2) + '</td>' +
+                '<td>¥' + totalProperty.toFixed(2) + '</td>' +
+                '<td>¥' + grandTotal.toFixed(2) + '</td><td></td></tr>';
+            html += '</tbody></table>';
+            document.getElementById('paymentContent').innerHTML = html;
+        }
+
+        loadPayments();
     </script>
 </body>
 </html>

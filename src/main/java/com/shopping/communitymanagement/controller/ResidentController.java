@@ -1,14 +1,18 @@
 package com.shopping.communitymanagement.controller;
 
 import com.shopping.communitymanagement.common.Result;
+import com.shopping.communitymanagement.entity.Building;
 import com.shopping.communitymanagement.entity.Resident;
 import com.shopping.communitymanagement.entity.User;
 import com.shopping.communitymanagement.mapper.AdminMapper;
+import com.shopping.communitymanagement.mapper.BuildingMapper;
 import com.shopping.communitymanagement.service.OperateLogService;
 import com.shopping.communitymanagement.service.ResidentService;
+import com.shopping.communitymanagement.service.UserService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -21,11 +25,16 @@ public class ResidentController {
     private final ResidentService residentService;
     private final OperateLogService operateLogService;
     private final AdminMapper adminMapper;
+    private final BuildingMapper buildingMapper;
+    private final UserService userService;
 
-    public ResidentController(ResidentService residentService, OperateLogService operateLogService, AdminMapper adminMapper) {
+    public ResidentController(ResidentService residentService, OperateLogService operateLogService,
+                              AdminMapper adminMapper, BuildingMapper buildingMapper, UserService userService) {
         this.residentService = residentService;
         this.operateLogService = operateLogService;
         this.adminMapper = adminMapper;
+        this.buildingMapper = buildingMapper;
+        this.userService = userService;
     }
 
     /** 分页查询 */
@@ -44,13 +53,37 @@ public class ResidentController {
         return Result.ok(residentService.findById(residentId));
     }
 
-    /** 当前登录用户查看自己的住户信息 */
+    /** 当前登录用户查看自己的个人信息（账号信息 + 住户信息） */
     @GetMapping("/myInfo")
-    public Result<Resident> myInfo(HttpSession session) {
+    public Result<Map<String, Object>> myInfo(HttpSession session) {
         User user = (User) session.getAttribute("user");
         if (user == null) return Result.fail(401, "未登录");
         Resident resident = residentService.findByUserId(user.getUserId());
-        return Result.ok(resident);
+
+        Map<String, Object> data = new HashMap<>();
+        // 账号信息
+        data.put("username", user.getUsername());
+        data.put("realName", user.getRealName());
+        data.put("phone", user.getPhone());
+        data.put("createTime", user.getCreateTime());
+
+        // 住户信息
+        if (resident != null) {
+            data.put("residentId", resident.getResidentId());
+            data.put("name", resident.getName());
+            data.put("gender", resident.getGender());
+            data.put("idCard", resident.getIdCard());
+            if (resident.getPhone() != null) data.put("phone", resident.getPhone());
+            data.put("emergency", resident.getEmergency());
+            data.put("buildingId", resident.getBuildingId());
+            data.put("unit", resident.getUnit());
+            data.put("room", resident.getRoom());
+            data.put("residentType", resident.getResidentType());
+            Building building = buildingMapper.findById(resident.getBuildingId());
+            data.put("buildingName", building != null ? building.getBuildingName() : "");
+        }
+
+        return Result.ok(data);
     }
 
     /** 管理员新增住户 */
@@ -71,15 +104,41 @@ public class ResidentController {
         return Result.ok("修改成功", null);
     }
 
-    /** 普通住户编辑个人信息 */
+    /** 普通住户编辑个人信息（账号 + 住户） */
     @PostMapping("/updateMyInfo")
-    public Result<?> updateMyInfo(@RequestBody Resident resident, HttpSession session) {
+    public Result<?> updateMyInfo(@RequestBody Map<String, String> params, HttpSession session) {
         User user = (User) session.getAttribute("user");
         if (user == null) return Result.fail(401, "未登录");
-        Resident myInfo = residentService.findByUserId(user.getUserId());
-        if (myInfo == null) return Result.fail("未找到住户信息");
-        resident.setResidentId(myInfo.getResidentId());
+        Resident old = residentService.findByUserId(user.getUserId());
+        if (old == null) return Result.fail("未找到住户信息");
+
+        String realName = params.get("realName");
+        String phone = params.get("phone");
+        String gender = params.get("gender");
+        String idCard = params.get("idCard");
+        String emergency = params.get("emergency");
+
+        // 更新 user 表：真实姓名、手机号
+        if (realName != null || phone != null) {
+            userService.updateProfile(user.getUserId(),
+                    realName != null ? realName : user.getRealName(),
+                    phone != null ? phone : user.getPhone());
+            // 同步更新 session
+            if (realName != null) user.setRealName(realName);
+            if (phone != null) user.setPhone(phone);
+            session.setAttribute("user", user);
+        }
+
+        // 更新 resident 表：姓名、性别、身份证、手机号、紧急联系人
+        Resident resident = new Resident();
+        resident.setResidentId(old.getResidentId());
+        resident.setName(realName != null ? realName : old.getName());
+        resident.setGender(gender != null ? gender : old.getGender());
+        resident.setIdCard(idCard != null ? idCard : old.getIdCard());
+        resident.setPhone(phone != null ? phone : old.getPhone());
+        resident.setEmergency(emergency != null ? emergency : old.getEmergency());
         residentService.updateByUser(resident);
+
         return Result.ok("修改成功", null);
     }
 

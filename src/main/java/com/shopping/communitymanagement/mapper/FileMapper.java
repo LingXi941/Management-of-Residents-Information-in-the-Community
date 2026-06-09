@@ -34,4 +34,8 @@ public interface FileMapper {
 
     @Delete("DELETE FROM file WHERE file_id=#{fileId}")
     int deleteById(@Param("fileId") Integer fileId);
+
+    /** 按上传用户ID删除所有文件/公告 */
+    @Delete("DELETE FROM file WHERE upload_user = #{userId}")
+    int deleteByUploadUser(@Param("userId") Integer userId);
 }

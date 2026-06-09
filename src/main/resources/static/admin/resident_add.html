@@ -16,9 +16,6 @@
             <h2>新增住户</h2>
             <form id="residentForm">
                 <div class="form-row">
-                    <div class="form-group"><label>关联账号 *</label><select id="userId" required><option value="">请选择注册用户</option></select></div>
-                </div>
-                <div class="form-row">
                     <div class="form-group"><label>姓名 *</label><input type="text" id="name" required></div>
                     <div class="form-group"><label>性别</label><select id="gender"><option value="男">男</option><option value="女">女</option></select></div>
                 </div>
@@ -26,11 +23,26 @@
                     <div class="form-group"><label>身份证号 *</label><input type="text" id="idCard" required></div>
                     <div class="form-group"><label>联系电话 *</label><input type="text" id="phone" required></div>
                 </div>
+                <div class="form-row">
+                    <div class="form-group"><label>登录密码 *</label><input type="password" id="password" required placeholder="用于登录系统的密码"></div>
+                    <div class="form-group"><label>确认密码 *</label><input type="password" id="confirmPwd" required placeholder="再次输入密码"></div>
+                </div>
                 <div class="form-group"><label>紧急联系人</label><input type="text" id="emergency"></div>
                 <div class="form-row">
                     <div class="form-group"><label>楼栋 *</label><select id="buildingId" required><option value="">请选择</option></select></div>
                     <div class="form-group"><label>单元号 *</label><input type="text" id="unit" required></div>
                     <div class="form-group"><label>房间号 *</label><input type="text" id="room" required></div>
+                </div>
+                <div class="form-group">
+                    <label>住户身份 *</label>
+                    <div style="display:flex;gap:20px;padding-top:8px;">
+                        <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="residentType" value="1"> 户主
+                        </label>
+                        <label style="font-weight:normal;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                            <input type="radio" name="residentType" value="2" checked> 成员
+                        </label>
+                    </div>
                 </div>
                 <div class="form-row">
                     <div class="form-group"><label>入住时间</label><input type="date" id="checkTime"></div>
@@ -45,14 +57,6 @@
     <script src="/js/common.js"></script>
     <script>
         initPage(true);
-        // 加载用户账号列表
-        $.get('/api/user/list', function(res) {
-            if (res.code === 200) {
-                res.data.forEach(function(u) {
-                    $('#userId').append('<option value="'+u.userId+'">'+u.username+'（'+ (u.realName||'') +'）</option>');
-                });
-            }
-        });
         // 加载楼栋下拉
         $.get('/api/building/list', function(res) {
             if (res.code === 200) {
@@ -63,14 +67,19 @@
         });
         $('#residentForm').on('submit', function(e) {
             e.preventDefault();
-            if (!$('#userId').val()) { showToast('请选择关联账号', 'error'); return; }
             if (!$('#buildingId').val()) { showToast('请选择楼栋', 'error'); return; }
+            var pwd = $('#password').val();
+            var confirmPwd = $('#confirmPwd').val();
+            if (!pwd) { showToast('请输入登录密码', 'error'); return; }
+            if (pwd.length < 6) { showToast('密码不能少于6位', 'error'); return; }
+            if (pwd !== confirmPwd) { showToast('两次输入的密码不一致', 'error'); return; }
             var data = {
-                userId: parseInt($('#userId').val()),
                 name: $('#name').val(), gender: $('#gender').val(),
                 idCard: $('#idCard').val(), phone: $('#phone').val(),
+                password: pwd,
                 emergency: $('#emergency').val(), buildingId: parseInt($('#buildingId').val()),
                 unit: $('#unit').val(), room: $('#room').val(),
+                residentType: parseInt($('input[name="residentType"]:checked').val()),
                 checkTime: $('#checkTime').val(), remark: $('#remark').val()
             };
             $.ajax({

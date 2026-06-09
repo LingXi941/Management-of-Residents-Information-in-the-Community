@@ -13,7 +13,24 @@ public class User {
     private String phone;
     private Integer role;
     private Integer status;
+    private Integer approvalStatus;
+    private Integer approvedBy;
+    private LocalDateTime approveTime;
     private LocalDateTime createTime;
+
+    /** 非数据库字段，联表查询审批人姓名 */
+    private String approvedByName;
+
+    /** 非数据库字段，联表查询住户类型 */
+    private Integer residentType;
+    /** 非数据库字段，联表查询住户ID */
+    private Integer residentId;
+    /** 非数据库字段，注册时传入楼栋ID */
+    private Integer buildingId;
+    /** 非数据库字段，注册时传入单元号 */
+    private String unit;
+    /** 非数据库字段，注册时传入房号 */
+    private String room;
 
     public User() {}
 
@@ -31,6 +48,24 @@ public class User {
     public void setRole(Integer role) { this.role = role; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
+    public Integer getApprovalStatus() { return approvalStatus; }
+    public void setApprovalStatus(Integer approvalStatus) { this.approvalStatus = approvalStatus; }
+    public Integer getApprovedBy() { return approvedBy; }
+    public void setApprovedBy(Integer approvedBy) { this.approvedBy = approvedBy; }
+    public LocalDateTime getApproveTime() { return approveTime; }
+    public void setApproveTime(LocalDateTime approveTime) { this.approveTime = approveTime; }
     public LocalDateTime getCreateTime() { return createTime; }
     public void setCreateTime(LocalDateTime createTime) { this.createTime = createTime; }
+    public String getApprovedByName() { return approvedByName; }
+    public void setApprovedByName(String approvedByName) { this.approvedByName = approvedByName; }
+    public Integer getResidentType() { return residentType; }
+    public void setResidentType(Integer residentType) { this.residentType = residentType; }
+    public Integer getResidentId() { return residentId; }
+    public void setResidentId(Integer residentId) { this.residentId = residentId; }
+    public Integer getBuildingId() { return buildingId; }
+    public void setBuildingId(Integer buildingId) { this.buildingId = buildingId; }
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
+    public String getRoom() { return room; }
+    public void setRoom(String room) { this.room = room; }
 }
