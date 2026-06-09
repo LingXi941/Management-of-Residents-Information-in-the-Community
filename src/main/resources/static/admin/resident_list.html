@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>住户管理 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <div class="toolbar"><h2>住户管理</h2>
+                <a href="/admin/resident_add.html" class="btn btn-success">新增住户</a></div>
+            <div class="search-bar">
+                <div class="form-group"><label>姓名</label><input type="text" id="searchName" placeholder="输入姓名搜索"></div>
+                <div class="form-group"><label>楼栋</label><select id="searchBuilding"><option value="">全部</option></select></div>
+                <button class="btn btn-primary" onclick="loadList(1)">搜索</button>
+            </div>
+            <table class="table">
+                <thead><tr><th>ID</th><th>姓名</th><th>性别</th><th>楼栋</th><th>单元</th><th>房号</th><th>手机</th><th>入住时间</th><th>操作</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="9" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+        var currentPage = 1;
+
+        // 加载楼栋下拉
+        $.get('/api/building/list', function(res) {
+            if (res.code === 200) {
+                res.data.forEach(function(b) {
+                    $('#searchBuilding').append('<option value="'+b.buildingId+'">'+b.buildingName+'</option>');
+                });
+            }
+        });
+
+        // 使用 fetch 加载分页列表
+        function loadList(page) {
+            currentPage = page || 1;
+            var name = $('#searchName').val() || '';
+            var buildingId = $('#searchBuilding').val() || '';
+            var params = 'page='+currentPage+'&size=10&name='+encodeURIComponent(name)+'&buildingId='+buildingId;
+            fetch('/api/resident/page?'+params)
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        var html = '';
+                        res.data.list.forEach(function(r) {
+                            html += '<tr><td>'+r.residentId+'</td><td>'+r.name+'</td><td>'+ (r.gender||'') +'</td>'+
+                                '<td>'+ (r.buildingName||'') +'</td><td>'+r.unit+'</td><td>'+r.room+'</td>'+
+                                '<td>'+ (r.phone||'') +'</td><td>'+ (r.checkTime||'') +'</td>'+
+                                '<td><a href="/admin/resident_edit.html?id='+r.residentId+'" class="btn btn-warning btn-sm">编辑</a> '+
+                                '<button class="btn btn-danger btn-sm" onclick="deleteResident('+r.residentId+')">删除</button></td></tr>';
+                        });
+                        if (!html) html = '<tr><td colspan="9" style="text-align:center;color:#999;">暂无数据</td></tr>';
+                        document.getElementById('tableBody').innerHTML = html;
+                        renderPagination(res.data.total, currentPage);
+                    }
+                });
+        }
+
+        function renderPagination(total, page) {
+            var totalPages = Math.ceil(total / 10), html = '';
+            if (totalPages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+            for (var i = 1; i <= totalPages; i++) {
+                html += '<button class="'+(i===page?'active':'')+'" onclick="loadList('+i+')">'+i+'</button>';
+            }
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        // 使用 jQuery.ajax 删除
+        function deleteResident(id) {
+            confirmDialog('确认删除该住户信息？', function() {
+                $.ajax({
+                    url: '/api/resident/delete', type: 'POST',
+                    data: { residentId: id },
+                    success: function(res) {
+                        showToast(res.code===200?'删除成功':res.msg, res.code===200?'success':'error');
+                        if (res.code===200) loadList(currentPage);
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
+
+        loadList(1);
+    </script>
+</body>
+</html>

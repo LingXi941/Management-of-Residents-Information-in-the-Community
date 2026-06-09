@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员首页 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <h2 style="margin-bottom:20px;">管理后台</h2>
+        <div class="stat-cards" id="statCards"></div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+        var residentTotal=0,buildingTotal=0,fileTotal=0;
+        fetch('/api/resident/page').then(function(r){return r.json();}).then(function(res){
+            if(res.code===200){residentTotal=res.data.total;updateStats();}
+        });
+        fetch('/api/building/list').then(function(r){return r.json();}).then(function(res){
+            if(res.code===200){buildingTotal=res.data.length;updateStats();}
+        });
+        fetch('/api/file/list').then(function(r){return r.json();}).then(function(res){
+            if(res.code===200){fileTotal=res.data.length;updateStats();}
+        });
+        function updateStats(){
+            document.getElementById('statCards').innerHTML=
+                '<div class="stat-card"><div class="number">'+residentTotal+'</div><div class="label">住户总数</div></div>'+
+                '<div class="stat-card"><div class="number">'+buildingTotal+'</div><div class="label">楼栋数量</div></div>'+
+                '<div class="stat-card"><div class="number">'+fileTotal+'</div><div class="label">公告数量</div></div>';
+        }
+    </script>
+</body>
+</html>

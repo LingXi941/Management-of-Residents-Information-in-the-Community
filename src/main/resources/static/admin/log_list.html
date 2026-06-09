@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>操作日志 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <h2>操作日志</h2>
+            <table class="table">
+                <thead><tr><th>ID</th><th>管理员ID</th><th>操作类型</th><th>描述</th><th>时间</th><th>IP</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="6" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+
+        // 使用 fetch 加载日志
+        function loadList() {
+            fetch('/api/log/list')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        var html = '';
+                        res.data.forEach(function(l) {
+                            html += '<tr><td>'+l.logId+'</td><td>'+l.adminId+'</td><td>'+l.operateType+'</td>'+
+                                '<td>'+ (l.operateDesc||'') +'</td><td>'+ (l.operateTime||'') +'</td><td>'+ (l.ip||'') +'</td></tr>';
+                        });
+                        if(!html)html='<tr><td colspan="6" style="text-align:center;color:#999;">暂无记录</td></tr>';
+                        document.getElementById('tableBody').innerHTML = html;
+                    }
+                });
+        }
+
+        loadList();
+    </script>
+</body>
+</html>

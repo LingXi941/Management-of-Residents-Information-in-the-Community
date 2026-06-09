@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shopping.communitymanagement.mapper.ResidentMapper">
+
+    <!-- 分页查询 - 联表查楼栋名称 -->
+    <select id="selectPage" resultType="com.shopping.communitymanagement.entity.Resident">
+        SELECT r.*, b.building_name
+        FROM resident r
+        LEFT JOIN building b ON r.building_id = b.building_id
+        <where>
+            <if test="name != null and name != ''">
+                AND r.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="buildingId != null">
+                AND r.building_id = #{buildingId}
+            </if>
+        </where>
+        ORDER BY r.resident_id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 分页计数 -->
+    <select id="countPage" resultType="int">
+        SELECT COUNT(*)
+        FROM resident r
+        <where>
+            <if test="name != null and name != ''">
+                AND r.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="buildingId != null">
+                AND r.building_id = #{buildingId}
+            </if>
+        </where>
+    </select>
+
+</mapper>

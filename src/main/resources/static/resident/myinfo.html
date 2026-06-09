@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的信息 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <h2>我的信息</h2>
+            <div id="infoContent"><p style="color:#999;">加载中...</p></div>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(false);
+
+        // 使用 XMLHttpRequest 查询个人信息
+        function loadMyInfo() {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/resident/myInfo', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    var res = JSON.parse(xhr.responseText);
+                    if (res.code === 200 && res.data) {
+                        renderInfo(res.data);
+                    } else {
+                        document.getElementById('infoContent').innerHTML =
+                            '<p style="color:#999;">暂无住户信息，请联系管理员登记</p>';
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        function renderInfo(r) {
+            var h = '<form id="infoForm">' +
+                '<div class="form-row"><div class="form-group"><label>姓名</label><input value="'+r.name+'" readonly></div>' +
+                '<div class="form-group"><label>性别</label><input value="'+ (r.gender||'') +'" readonly></div></div>' +
+                '<div class="form-row"><div class="form-group"><label>身份证号</label><input value="'+r.idCard+'" readonly></div>' +
+                '<div class="form-group"><label>联系电话</label><input id="phone" value="'+ (r.phone||'') +'"></div></div>' +
+                '<div class="form-group"><label>紧急联系人</label><input id="emergency" value="'+ (r.emergency||'') +'"></div>' +
+                '<div class="form-row"><div class="form-group"><label>楼栋</label><input value="'+ (r.buildingName||r.buildingId) +'" readonly></div>' +
+                '<div class="form-group"><label>单元</label><input value="'+r.unit+'" readonly></div>' +
+                '<div class="form-group"><label>房号</label><input value="'+r.room+'" readonly></div></div>' +
+                '<button type="submit" class="btn btn-primary">保存修改</button></form>';
+            document.getElementById('infoContent').innerHTML = h;
+
+            // 使用 jQuery.ajax 提交修改
+            $('#infoForm').on('submit', function(e) {
+                e.preventDefault();
+                $.ajax({
+                    url: '/api/resident/updateMyInfo', type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ phone: $('#phone').val(), emergency: $('#emergency').val() }),
+                    success: function(res) {
+                        showToast(res.code === 200 ? '修改成功' : res.msg, res.code === 200 ? 'success' : 'error');
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
+
+        loadMyInfo();
+    </script>
+</body>
+</html>

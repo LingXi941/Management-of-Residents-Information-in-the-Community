@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>编辑住户 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <h2>编辑住户</h2>
+            <form id="residentForm">
+                <input type="hidden" id="residentId">
+                <div class="form-row">
+                    <div class="form-group"><label>姓名 *</label><input type="text" id="name" required></div>
+                    <div class="form-group"><label>性别</label><select id="gender"><option value="男">男</option><option value="女">女</option></select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>身份证号 *</label><input type="text" id="idCard" required></div>
+                    <div class="form-group"><label>联系电话 *</label><input type="text" id="phone" required></div>
+                </div>
+                <div class="form-group"><label>紧急联系人</label><input type="text" id="emergency"></div>
+                <div class="form-row">
+                    <div class="form-group"><label>楼栋 *</label><select id="buildingId" required><option value="">请选择</option></select></div>
+                    <div class="form-group"><label>单元号 *</label><input type="text" id="unit" required></div>
+                    <div class="form-group"><label>房间号 *</label><input type="text" id="room" required></div>
+                </div>
+                <div class="form-row"><div class="form-group"><label>入住时间</label><input type="date" id="checkTime"></div></div>
+                <div class="form-group"><label>备注</label><textarea id="remark"></textarea></div>
+                <button type="submit" class="btn btn-success">保存</button>
+                <a href="/admin/resident_list.html" class="btn btn-primary">返回列表</a>
+            </form>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+        var id = new URLSearchParams(window.location.search).get('id');
+        if (!id) { showToast('参数错误', 'error'); setTimeout(function(){window.location.href='/admin/resident_list.html';},1500); }
+
+        $.get('/api/building/list', function(res) {
+            if (res.code === 200) {
+                res.data.forEach(function(b) {
+                    $('#buildingId').append('<option value="'+b.buildingId+'">'+b.buildingName+'</option>');
+                });
+            }
+        });
+
+        $.get('/api/resident/detail?residentId='+id, function(res) {
+            if (res.code === 200 && res.data) {
+                var r = res.data;
+                $('#residentId').val(r.residentId); $('#name').val(r.name);
+                $('#gender').val(r.gender); $('#idCard').val(r.idCard);
+                $('#phone').val(r.phone); $('#emergency').val(r.emergency||'');
+                $('#buildingId').val(r.buildingId); $('#unit').val(r.unit);
+                $('#room').val(r.room); $('#checkTime').val(r.checkTime||'');
+                $('#remark').val(r.remark||'');
+            } else { showToast('数据加载失败', 'error'); }
+        });
+
+        $('#residentForm').on('submit', function(e) {
+            e.preventDefault();
+            var data = {
+                residentId: parseInt($('#residentId').val()), name: $('#name').val(),
+                gender: $('#gender').val(), idCard: $('#idCard').val(),
+                phone: $('#phone').val(), emergency: $('#emergency').val(),
+                buildingId: parseInt($('#buildingId').val()), unit: $('#unit').val(),
+                room: $('#room').val(), checkTime: $('#checkTime').val(),
+                remark: $('#remark').val()
+            };
+            $.ajax({
+                url: '/api/resident/update', type: 'POST',
+                contentType: 'application/json', data: JSON.stringify(data),
+                success: function(res) {
+                    if (res.code === 200) {
+                        showToast('修改成功', 'success');
+                        setTimeout(function() { window.location.href = '/admin/resident_list.html'; }, 1000);
+                    } else { showToast(res.msg, 'error'); }
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .announce-item { background:#fff; border:1px solid #e8e8e8; border-radius:6px; padding:18px; margin-bottom:14px; }
+        .announce-item .a-title { font-size:16px; font-weight:bold; color:#2c3e50; margin-bottom:6px; }
+        .announce-item .a-time { font-size:12px; color:#999; margin-bottom:8px; }
+        .announce-item .a-body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:160px; overflow:hidden; position:relative; }
+        .announce-item .a-body::after { content:''; position:absolute; bottom:0; left:0; right:0; height:30px; background:linear-gradient(transparent, #fff); }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card"><h2>个人中心</h2><p>欢迎使用小区住户管理系统</p></div>
+        <div class="card">
+            <h2>📢 小区公告</h2>
+            <div id="announceList"><p style="color:#999;">加载中...</p></div>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(false);
+        fetch('/api/file/list')
+            .then(function(r){return r.json();})
+            .then(function(res){
+                if(res.code===200 && res.data.length>0){
+                    var h='';
+                    res.data.forEach(function(f){
+                        var body = f.content || '';
+                        var hasFile = f.filePath && f.filePath.trim() !== '';
+                        h += '<div class="announce-item">' +
+                            '<div class="a-title">' + escapeHtml(f.fileName) + '</div>' +
+                            '<div class="a-time">发布时间：' + (f.uploadTime || '') +
+                            (hasFile ? ' | 📎 <a href="javascript:downloadFile('+f.fileId+',\''+escapeJs(f.fileName)+'\')" style="color:#3498db;">下载附件</a>' : '') +
+                            '</div>';
+                        if (body) {
+                            h += '<div class="a-body">' + escapeHtml(body) + '</div>';
+                        }
+                        h += '</div>';
+                    });
+                    document.getElementById('announceList').innerHTML = h;
+                } else {
+                    document.getElementById('announceList').innerHTML = '<p style="color:#999;">暂无公告</p>';
+                }
+            })
+            .catch(function(){
+                document.getElementById('announceList').innerHTML = '<p style="color:#999;">加载失败</p>';
+            });
+
+        function downloadFile(fileId, fileName){
+            fetch('/api/file/download?fileId='+fileId)
+                .then(function(r){return r.blob();})
+                .then(function(b){
+                    var u=window.URL.createObjectURL(b),a=document.createElement('a');
+                    a.href=u;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
+                    window.URL.revokeObjectURL(u);
+                });
+        }
+
+        function escapeHtml(s) {
+            if (!s) return '';
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        }
+        function escapeJs(s) {
+            if (!s) return '';
+            return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+        }
+    </script>
+</body>
+</html>

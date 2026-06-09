@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公告管理 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .announce-card { background:#fff; border:1px solid #e0e0e0; border-radius:6px; padding:18px; margin-bottom:12px; }
+        .announce-card .title { font-size:17px; font-weight:bold; color:#2c3e50; margin-bottom:8px; }
+        .announce-card .time { font-size:12px; color:#999; margin-bottom:8px; }
+        .announce-card .body { font-size:14px; color:#555; line-height:1.8; white-space:pre-wrap; max-height:120px; overflow:hidden; }
+        .announce-card .actions { margin-top:10px; }
+        .modal-overlay { display:none; position:fixed; top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);z-index:999;justify-content:center;align-items:center; }
+        .modal-overlay.active { display:flex; }
+        .modal-box { background:#fff; border-radius:8px; padding:30px; width:650px; max-height:80vh; overflow-y:auto; }
+        .modal-box h3 { margin-bottom:20px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <!-- 发布公告/上传文件 -->
+        <div class="card">
+            <h2>发布公告</h2>
+            <form id="announceForm">
+                <div class="form-group"><label>公告标题 *</label><input type="text" id="announceTitle" placeholder="如：端午节祝福" required></div>
+                <div class="form-group"><label>公告正文</label><textarea id="announceContent" rows="5" placeholder="输入公告正文内容...&#10;&#10;如：亲爱的各位住户，端午佳节将至..."></textarea></div>
+                <div class="form-group"><label>附件（可选）</label><input type="file" id="announceFile"></div>
+                <button type="submit" class="btn btn-success">发布公告</button>
+            </form>
+        </div>
+
+        <!-- 公告列表 -->
+        <div class="card">
+            <h2>公告列表</h2>
+            <div id="announceList"><p style="color:#999;">加载中...</p></div>
+        </div>
+    </div>
+
+    <!-- 编辑弹窗 -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-box">
+            <h3>编辑公告</h3>
+            <input type="hidden" id="editId">
+            <div class="form-group"><label>公告标题 *</label><input type="text" id="editTitle" required></div>
+            <div class="form-group"><label>公告正文</label><textarea id="editContent" rows="8"></textarea></div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button class="btn btn-primary" onclick="closeEdit()">取消</button>
+                <button class="btn btn-success" onclick="saveEdit()">保存修改</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+
+        // 发布公告
+        $('#announceForm').on('submit', function(e) {
+            e.preventDefault();
+            var title = $('#announceTitle').val().trim();
+            if (!title) { showToast('请输入公告标题', 'error'); return; }
+            var formData = new FormData();
+            formData.append('fileName', title);
+            formData.append('content', $('#announceContent').val());
+            var fileInput = $('#announceFile')[0];
+            if (fileInput.files[0]) {
+                formData.append('file', fileInput.files[0]);
+            }
+            $.ajax({
+                url: '/api/file/upload', type: 'POST',
+                data: formData, processData: false, contentType: false,
+                success: function(res) {
+                    if (res.code === 200) {
+                        showToast('发布成功', 'success');
+                        $('#announceTitle').val(''); $('#announceContent').val(''); $('#announceFile').val('');
+                        loadList();
+                    } else { showToast(res.msg, 'error'); }
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        });
+
+        // 加载公告列表
+        function loadList() {
+            fetch('/api/file/list')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200 && res.data.length > 0) {
+                        var html = '';
+                        res.data.forEach(function(f) {
+                            var body = f.content || '';
+                            var hasFile = f.filePath && f.filePath.trim() !== '';
+                            html += '<div class="announce-card">' +
+                                '<div class="title">' + escapeHtml(f.fileName) + '</div>' +
+                                '<div class="time">发布时间：' + (f.uploadTime || '') +
+                                (hasFile ? ' <span style="color:#3498db;">📎 有附件</span>' : '') + '</div>';
+                            if (body) {
+                                html += '<div class="body">' + escapeHtml(body) + '</div>';
+                            }
+                            html += '<div class="actions">' +
+                                '<button class="btn btn-warning btn-sm" onclick="openEdit('+f.fileId+',\''+escapeJs(f.fileName)+'\',\''+escapeJs(body)+'\')">编辑</button> ' +
+                                (hasFile ? '<button class="btn btn-primary btn-sm" onclick="downloadFile('+f.fileId+',\''+escapeJs(f.fileName)+'\')">下载附件</button> ' : '') +
+                                '<button class="btn btn-danger btn-sm" onclick="deleteAnnounce('+f.fileId+')">删除</button>' +
+                                '</div></div>';
+                        });
+                        document.getElementById('announceList').innerHTML = html;
+                    } else {
+                        document.getElementById('announceList').innerHTML = '<p style="color:#999;">暂无公告</p>';
+                    }
+                });
+        }
+
+        // 编辑
+        function openEdit(id, title, content) {
+            $('#editId').val(id);
+            $('#editTitle').val(title);
+            $('#editContent').val(content);
+            $('#editModal').addClass('active');
+        }
+        function closeEdit() { $('#editModal').removeClass('active'); }
+        function saveEdit() {
+            var id = $('#editId').val(), title = $('#editTitle').val().trim();
+            if (!title) { showToast('标题不能为空', 'error'); return; }
+            $.ajax({
+                url: '/api/file/update', type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ fileId: parseInt(id), fileName: title, content: $('#editContent').val() }),
+                success: function(res) {
+                    if (res.code === 200) { showToast('保存成功', 'success'); closeEdit(); loadList(); }
+                    else { showToast(res.msg, 'error'); }
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        }
+
+        function downloadFile(fileId, fileName) {
+            fetch('/api/file/download?fileId='+fileId)
+                .then(function(r) { return r.blob(); })
+                .then(function(b) {
+                    var u = window.URL.createObjectURL(b), a = document.createElement('a');
+                    a.href = u; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+                    window.URL.revokeObjectURL(u);
+                });
+        }
+
+        function deleteAnnounce(id) {
+            confirmDialog('确认删除该公告？', function() {
+                $.ajax({
+                    url: '/api/file/delete', type: 'POST', data: { fileId: id },
+                    success: function(res) {
+                        showToast(res.code===200?'删除成功':res.msg, res.code===200?'success':'error');
+                        if (res.code===200) loadList();
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
+
+        function escapeHtml(s) {
+            if (!s) return '';
+            return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function escapeJs(s) {
+            if (!s) return '';
+            return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+        }
+
+        loadList();
+    </script>
+</body>
+</html>

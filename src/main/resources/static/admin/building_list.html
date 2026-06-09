@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>楼栋管理 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <div class="toolbar"><h2>楼栋管理</h2><button class="btn btn-success" onclick="showAddModal()">新增楼栋</button></div>
+            <table class="table">
+                <thead><tr><th>ID</th><th>楼栋名称</th><th>位置</th><th>状态</th><th>操作</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="5" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 新增/编辑弹窗 -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">新增楼栋</h3>
+            <form id="modalForm">
+                <input type="hidden" id="editId">
+                <div class="form-group" style="text-align:center;"><label>楼栋名称 *</label>
+                    <div style="display:inline-flex;align-items:center;gap:8px;">
+                        <input type="text" id="buildingNum" placeholder="请输入数字" required style="width:120px;">
+                        <span style="font-size:18px;font-weight:bold;">栋</span>
+                    </div>
+                </div>
+                <div class="form-group" style="text-align:center;"><label>位置</label>
+                    <input type="text" id="address" style="width:200px;margin:0 auto;display:block;">
+                </div>
+                <div class="form-btns">
+                    <button type="submit" class="btn btn-success">保存</button>
+                    <button type="button" class="btn btn-primary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+
+        // 使用 XMLHttpRequest 加载楼栋列表
+        function loadList() {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', '/api/building/list', true);
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState === 4 && xhr.status === 200) {
+                    var res = JSON.parse(xhr.responseText);
+                    if (res.code === 200) {
+                        var html = '';
+                        res.data.forEach(function(b) {
+                            html += '<tr><td>'+b.buildingId+'</td><td>'+b.buildingName+'</td><td>'+ (b.address||'') +'</td>'+
+                                '<td>'+ (b.status===1?'正常':'停用') +'</td>'+
+                                '<td><button class="btn btn-warning btn-sm" onclick="showEditModal('+b.buildingId+',\''+b.buildingName+'\',\''+(b.address||'')+'\')">编辑</button> '+
+                                '<button class="btn btn-danger btn-sm" onclick="deleteBuilding('+b.buildingId+')">删除</button></td></tr>';
+                        });
+                        if(!html)html='<tr><td colspan="5" style="text-align:center;color:#999;">暂无数据</td></tr>';
+                        document.getElementById('tableBody').innerHTML = html;
+                    }
+                }
+            };
+            xhr.send();
+        }
+
+        function showAddModal() { $('#editId').val(''); $('#buildingNum').val(''); $('#address').val(''); $('#modalTitle').text('新增楼栋'); $('#modal').addClass('show'); }
+        function showEditModal(id, name, addr) {
+            var num = name.replace('栋', '');
+            $('#editId').val(id); $('#buildingNum').val(num); $('#address').val(addr); $('#modalTitle').text('编辑楼栋'); $('#modal').addClass('show');
+        }
+        function closeModal() { $('#modal').removeClass('show'); }
+
+        $('#modalForm').on('submit', function(e) {
+            e.preventDefault();
+            var num = $('#buildingNum').val().trim();
+            if (!/^\d+$/.test(num)) {
+                showToast('请正确输入楼栋信息（仅限数字）', 'error'); return;
+            }
+            var id = $('#editId').val();
+            var data = { buildingName: num + '栋', address: $('#address').val() };
+            if (id) { data.buildingId = parseInt(id); }
+            var url = id ? '/api/building/update' : '/api/building/add';
+            $.ajax({
+                url: url, type: 'POST', contentType: 'application/json', data: JSON.stringify(data),
+                success: function(res) {
+                    if (res.code === 200) { showToast('操作成功', 'success'); closeModal(); loadList(); }
+                    else { showToast(res.msg, 'error'); }
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        });
+
+        function deleteBuilding(id) {
+            confirmDialog('确认删除该楼栋？', function() {
+                $.ajax({
+                    url: '/api/building/delete', type: 'POST', data: { buildingId: id },
+                    success: function(res) {
+                        showToast(res.code===200?'删除成功':res.msg, res.code===200?'success':'error');
+                        if (res.code===200) loadList();
+                    },
+                    error: function() { showToast('网络异常', 'error'); }
+                });
+            });
+        }
+
+        loadList();
+    </script>
+</body>
+</html>

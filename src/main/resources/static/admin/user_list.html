@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账号管理 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <h2>账号管理</h2>
+            <table class="table">
+                <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>手机</th><th>状态</th><th>注册时间</th><th>操作</th></tr></thead>
+                <tbody id="tableBody"><tr><td colspan="7" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+
+        // 使用 fetch 加载用户列表
+        function loadList() {
+            fetch('/api/user/list')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        var html = '';
+                        res.data.forEach(function(u) {
+                            html += '<tr><td>'+u.userId+'</td><td>'+u.username+'</td><td>'+ (u.realName||'') +'</td>'+
+                                '<td>'+ (u.phone||'') +'</td>'+
+                                '<td>'+ (u.status===1?'<span style="color:#27ae60;">正常</span>':'<span style="color:#e74c3c;">禁用</span>') +'</td>'+
+                                '<td>'+ (u.createTime||'') +'</td>'+
+                                '<td>'+(u.status===1?
+                                    '<button class="btn btn-danger btn-sm" onclick="toggleStatus('+u.userId+',0)">禁用</button>':
+                                    '<button class="btn btn-success btn-sm" onclick="toggleStatus('+u.userId+',1)">启用</button>')+'</td></tr>';
+                        });
+                        if(!html)html='<tr><td colspan="7" style="text-align:center;color:#999;">暂无数据</td></tr>';
+                        document.getElementById('tableBody').innerHTML = html;
+                    }
+                });
+        }
+
+        // 使用 jQuery.ajax 切换状态
+        function toggleStatus(userId, status) {
+            $.ajax({
+                url: '/api/user/toggleStatus', type: 'POST',
+                data: { userId: userId, status: status },
+                success: function(res) {
+                    showToast(res.code===200?'操作成功':res.msg, res.code===200?'success':'error');
+                    if (res.code===200) loadList();
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        }
+
+        loadList();
+    </script>
+</body>
+</html>
