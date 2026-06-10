@@ -11,6 +11,7 @@ import com.shopping.communitymanagement.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -61,6 +62,12 @@ public class UserServiceImpl implements UserService {
         user.setRole(2);
         user.setStatus(1);
         user.setApprovalStatus(1);  // 住户自动通过
+
+        // 若未填写真实姓名，默认使用用户名
+        if (user.getRealName() == null || user.getRealName().isEmpty()) {
+            user.setRealName(user.getUsername());
+        }
+
         userMapper.insert(user);
 
         // 自动创建住户记录
@@ -75,14 +82,30 @@ public class UserServiceImpl implements UserService {
             resident.setUnit(user.getUnit() != null ? user.getUnit() : "待分配");
             resident.setRoom(user.getRoom() != null ? user.getRoom() : "待分配");
             resident.setResidentType(residentType != null ? residentType : 2);
+            resident.setGender(user.getGender() != null ? user.getGender() : "未设置");
+            // 入住时间：优先使用用户选择的日期，未选则默认当天
+            LocalDate checkTime = LocalDate.now();
+            if (user.getCheckTime() != null && !user.getCheckTime().isEmpty()) {
+                try {
+                    checkTime = LocalDate.parse(user.getCheckTime());
+                } catch (Exception ignored) {}
+            }
+            resident.setCheckTime(checkTime);
             residentMapper.insert(resident);
         }
         return user;
     }
 
     @Override
-    public User login(String username, String password) {
-        User user = userMapper.findByUsername(username);
+    public User login(String account, String password) {
+        // 支持用户名、手机号或姓名登录
+        User user = userMapper.findByUsername(account);
+        if (user == null) {
+            user = userMapper.findByPhone(account);
+        }
+        if (user == null) {
+            user = userMapper.findByRealName(account);
+        }
         if (user == null) {
             throw new RuntimeException("账号不存在");
         }

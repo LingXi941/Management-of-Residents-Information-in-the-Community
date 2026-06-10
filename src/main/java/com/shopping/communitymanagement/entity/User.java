@@ -31,6 +31,10 @@ public class User {
     private String unit;
     /** 非数据库字段，注册时传入房号 */
     private String room;
+    /** 非数据库字段，注册时传入性别 */
+    private String gender;
+    /** 非数据库字段，注册时传入入住时间 */
+    private String checkTime;
 
     public User() {}
 
@@ -68,4 +72,8 @@ public class User {
     public void setUnit(String unit) { this.unit = unit; }
     public String getRoom() { return room; }
     public void setRoom(String room) { this.room = room; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+    public String getCheckTime() { return checkTime; }
+    public void setCheckTime(String checkTime) { this.checkTime = checkTime; }
 }

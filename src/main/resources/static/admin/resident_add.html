@@ -87,6 +87,9 @@
                 contentType: 'application/json', data: JSON.stringify(data),
                 success: function(res) {
                     if (res.code === 200) {
+                        var username = res.data.username;
+                        var msg = '新增成功！\n\n登录账号：' + username + '\n登录密码：' + pwd + '\n\n请告知住户使用此账号登录系统';
+                        alert(msg);
                         showToast('新增成功', 'success');
                         setTimeout(function() { window.location.href = '/admin/resident_list.html'; }, 1000);
                     } else { showToast(res.msg, 'error'); }

@@ -14,6 +14,12 @@ public interface UserMapper {
     @Select("SELECT * FROM user WHERE username = #{username}")
     User findByUsername(@Param("username") String username);
 
+    @Select("SELECT * FROM user WHERE phone = #{phone}")
+    User findByPhone(@Param("phone") String phone);
+
+    @Select("SELECT * FROM user WHERE real_name = #{realName}")
+    User findByRealName(@Param("realName") String realName);
+
     @Select("SELECT * FROM user WHERE user_id = #{userId}")
     User findById(@Param("userId") Integer userId);
 

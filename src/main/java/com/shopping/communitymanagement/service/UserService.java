@@ -11,8 +11,8 @@ public interface UserService {
     /** 用户注册 */
     User register(User user);
 
-    /** 用户登录 */
-    User login(String username, String password);
+    /** 用户登录（支持用户名或手机号） */
+    User login(String account, String password);
 
     /** 根据 ID 查询 */
     User findById(Integer userId);

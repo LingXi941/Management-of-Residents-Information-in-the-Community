@@ -58,7 +58,7 @@ public class ResidentServiceImpl implements ResidentService {
 
     @Override
     @Transactional
-    public Resident add(Resident resident) {
+    public Map<String, Object> add(Resident resident) {
         if (resident.getResidentType() != null && resident.getResidentType() == 1) {
             checkHouseholderUnique(resident.getBuildingId(), resident.getUnit(),
                     resident.getRoom(), null);
@@ -89,7 +89,12 @@ public class ResidentServiceImpl implements ResidentService {
         residentMapper.insert(resident);
         residentMapper.updateUserId(resident.getResidentId(), user.getUserId());
         resident.setUserId(user.getUserId());
-        return resident;
+
+        // 返回住户对象和实际生成的用户名
+        Map<String, Object> result = new HashMap<>();
+        result.put("resident", resident);
+        result.put("username", username);
+        return result;
     }
 
     @Override

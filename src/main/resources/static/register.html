@@ -12,7 +12,7 @@
         <form id="registerForm">
             <div class="form-group">
                 <label>用户名 *</label>
-                <input type="text" id="username" placeholder="请输入用户名" required>
+                <input type="text" id="username" placeholder="请输入用户名/姓名/手机号" required>
             </div>
             <div class="form-group">
                 <label>密码 *</label>
@@ -29,6 +29,10 @@
             <div class="form-group">
                 <label>手机号</label>
                 <input type="text" id="phone" placeholder="请输入手机号">
+            </div>
+            <div class="form-group">
+                <label>性别</label>
+                <select id="gender"><option value="">请选择</option><option value="男">男</option><option value="女">女</option></select>
             </div>
             <div class="form-group">
                 <label>账户类型 *</label>
@@ -49,6 +53,10 @@
             <div class="form-row">
                 <div class="form-group"><label>单元号</label><input type="text" id="unit" placeholder="如：1单元"></div>
                 <div class="form-group"><label>房间号</label><input type="text" id="room" placeholder="如：101"></div>
+            </div>
+            <div class="form-group">
+                <label>入住时间</label>
+                <input type="date" id="checkTime">
             </div>
             <div class="form-group">
                 <label>住户身份</label>
@@ -101,14 +109,16 @@
             var data = {
                 username: $('#username').val(), pwd: pwd,
                 realName: $('#realName').val(), phone: $('#phone').val(),
+                gender: $('#gender').val(),
                 role: role
             };
-            // 住户角色时携带楼栋/单元/房号/身份
+            // 住户角色时携带楼栋/单元/房号/身份/入住时间
             if (role === 2) {
                 data.buildingId = $('#buildingId').val() ? parseInt($('#buildingId').val()) : null;
                 data.unit = $('#unit').val();
                 data.room = $('#room').val();
                 data.residentType = parseInt($('input[name="residentType"]:checked').val());
+                data.checkTime = $('#checkTime').val();
             }
             $.ajax({
                 url: '/api/user/register', type: 'POST',

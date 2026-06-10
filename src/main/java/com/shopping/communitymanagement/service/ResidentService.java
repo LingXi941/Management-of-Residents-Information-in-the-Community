@@ -16,8 +16,8 @@ public interface ResidentService {
 
     Resident findByUserId(Integer userId);
 
-    /** 管理员新增住户 */
-    Resident add(Resident resident);
+    /** 管理员新增住户（返回包含住户对象和自动生成的用户名） */
+    Map<String, Object> add(Resident resident);
 
     /** 管理员编辑住户 */
     Resident updateByAdmin(Resident resident);

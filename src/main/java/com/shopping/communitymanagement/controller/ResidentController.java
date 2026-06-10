@@ -88,11 +88,15 @@ public class ResidentController {
 
     /** 管理员新增住户 */
     @PostMapping("/add")
-    public Result<?> add(@RequestBody Resident resident, HttpSession session) {
+    public Result<Map<String, String>> add(@RequestBody Resident resident, HttpSession session) {
         checkAdmin(session);
-        residentService.add(resident);
+        Map<String, Object> result = residentService.add(resident);
+        // 返回自动创建的账号信息（含可能被修改的实际用户名）
+        Map<String, String> info = new HashMap<>();
+        info.put("username", (String) result.get("username"));
+        info.put("residentId", String.valueOf(((Resident) result.get("resident")).getResidentId()));
         logAction(session, "新增住户", "新增住户：「" + resident.getName() + "」");
-        return Result.ok("新增成功", null);
+        return Result.ok("新增成功", info);
     }
 
     /** 管理员编辑住户 */
