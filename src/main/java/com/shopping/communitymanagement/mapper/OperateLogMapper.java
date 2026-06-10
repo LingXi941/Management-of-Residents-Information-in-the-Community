@@ -18,4 +18,12 @@ public interface OperateLogMapper {
 
     @Select("SELECT * FROM operate_log ORDER BY operate_time DESC")
     List<OperateLog> findAll();
+
+    /** 分页查询 */
+    @Select("SELECT * FROM operate_log ORDER BY operate_time DESC LIMIT #{offset}, #{size}")
+    List<OperateLog> selectPage(@Param("offset") int offset, @Param("size") int size);
+
+    /** 总记录数 */
+    @Select("SELECT COUNT(*) FROM operate_log")
+    int countPage();
 }

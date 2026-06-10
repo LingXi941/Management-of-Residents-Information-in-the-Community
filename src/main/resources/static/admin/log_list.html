@@ -18,31 +18,63 @@
                 <thead><tr><th>ID</th><th>管理员ID</th><th>操作类型</th><th>描述</th><th>时间</th><th>IP</th></tr></thead>
                 <tbody id="tableBody"><tr><td colspan="6" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
             </table>
+            <div class="pagination" id="pagination"></div>
         </div>
     </div>
     <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="/js/common.js"></script>
     <script>
         initPage(true);
+        var currentPage = 1;
 
-        // 使用 fetch 加载日志
-        function loadList() {
-            fetch('/api/log/list')
+        function loadList(page) {
+            currentPage = page || 1;
+            fetch('/api/log/list?page=' + currentPage + '&size=10')
                 .then(function(r) { return r.json(); })
                 .then(function(res) {
                     if (res.code === 200) {
                         var html = '';
-                        res.data.forEach(function(l) {
+                        res.data.list.forEach(function(l) {
                             html += '<tr><td>'+l.logId+'</td><td>'+l.adminId+'</td><td>'+l.operateType+'</td>'+
                                 '<td>'+ (l.operateDesc||'') +'</td><td>'+ (l.operateTime||'') +'</td><td>'+ (l.ip||'') +'</td></tr>';
                         });
-                        if(!html)html='<tr><td colspan="6" style="text-align:center;color:#999;">暂无记录</td></tr>';
+                        if (!html) html = '<tr><td colspan="6" style="text-align:center;color:#999;">暂无记录</td></tr>';
                         document.getElementById('tableBody').innerHTML = html;
+                        renderPagination(res.data.total, currentPage);
                     }
                 });
         }
 
-        loadList();
+        function renderPagination(total, page) {
+            var totalPages = Math.ceil(total / 10), html = '', groupSize = 6;
+            if (totalPages <= 1) { document.getElementById('pagination').innerHTML = ''; return; }
+
+            // 当前所在分组（第几组，从1开始）
+            var group = Math.ceil(page / groupSize);
+            var startPage = (group - 1) * groupSize + 1;
+            var endPage = Math.min(group * groupSize, totalPages);
+
+            // 上一组按钮（跳转到上一组的最后一页）
+            if (startPage > 1) {
+                var prevPage = startPage - 1;
+                html += '<button class="page-nav" onclick="loadList(' + prevPage + ')">« </button>';
+            }
+
+            // 当前分组的页码按钮
+            for (var i = startPage; i <= endPage; i++) {
+                html += '<button class="' + (i === page ? 'active' : '') + '" onclick="loadList(' + i + ')">' + i + '</button>';
+            }
+
+            // 下一组按钮（跳转到下一组的第一页）
+            if (endPage < totalPages) {
+                var nextPage = endPage + 1;
+                html += '<button class="page-nav" onclick="loadList(' + nextPage + ')"> »</button>';
+            }
+
+            document.getElementById('pagination').innerHTML = html;
+        }
+
+        loadList(1);
     </script>
 </body>
 </html>

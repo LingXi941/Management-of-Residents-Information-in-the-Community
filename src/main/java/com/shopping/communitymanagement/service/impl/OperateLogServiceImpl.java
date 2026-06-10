@@ -5,7 +5,9 @@ import com.shopping.communitymanagement.mapper.OperateLogMapper;
 import com.shopping.communitymanagement.service.OperateLogService;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 操作日志服务实现
@@ -32,5 +34,16 @@ public class OperateLogServiceImpl implements OperateLogService {
     @Override
     public List<OperateLog> findAll() {
         return operateLogMapper.findAll();
+    }
+
+    @Override
+    public Map<String, Object> selectPage(int page, int size) {
+        int offset = (page - 1) * size;
+        List<OperateLog> list = operateLogMapper.selectPage(offset, size);
+        int total = operateLogMapper.countPage();
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", list);
+        result.put("total", total);
+        return result;
     }
 }

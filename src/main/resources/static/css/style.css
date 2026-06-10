@@ -69,7 +69,11 @@ body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #f5f6fa; c
     cursor: pointer; font-size: 14px;
 }
 .pagination button.active { background: #3498db; color: #fff; border-color: #3498db; }
-.pagination button:hover:not(.active) { background: #f0f0f0; }
+.pagination button:hover:not(.active):not(.page-nav) { background: #f0f0f0; }
+.pagination button.page-nav {
+    background: #f8f9fa; color: #3498db; border-color: #3498db; font-size: 13px;
+}
+.pagination button.page-nav:hover { background: #3498db; color: #fff; }
 
 /* 登录/注册页 */
 .auth-page {
