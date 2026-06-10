@@ -22,4 +22,4 @@ mybatis:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 file:
-  upload-dir: uploads
+  upload-dir: D:/Desktop/Learn/book/jaxa/community-management/uploads
