@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>账单管理 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .status-paid { color:#27ae60; font-weight:bold; }
+        .status-unpaid { color:#e74c3c; font-weight:bold; }
+        .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+        .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px; padding:12px; background:#f8f9fa; border-radius:6px; }
+        .filter-bar .form-group { margin-bottom:0; }
+        .summary-box { display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+        .summary-item { flex:1; min-width:140px; padding:16px; border-radius:6px; text-align:center; }
+        .summary-item .num { font-size:28px; font-weight:bold; display:block; }
+        .summary-item .lbl { font-size:13px; color:#666; margin-top:4px; display:block; }
+        .bg-blue { background:#eaf4fe; }
+        .bg-green { background:#e8f8f0; }
+        .bg-red { background:#fdeaea; }
+        .bg-orange { background:#fef5e7; }
+        .text-blue { color:#2980b9; }
+        .text-green { color:#27ae60; }
+        .text-red { color:#e74c3c; }
+        .text-orange { color:#e67e22; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <div class="toolbar">
+                <h2>账单管理</h2>
+                <a href="/admin/bill_send.html" class="btn btn-success">+ 发送新账单</a>
+            </div>
+            <div class="summary-box" id="summaryBox"></div>
+            <div class="filter-bar">
+                <div class="form-group"><label>楼栋</label><select id="filterBuilding"><option value="">全部</option></select></div>
+                <div class="form-group"><label>单元</label><input type="text" id="filterUnit" placeholder="单元号"></div>
+                <div class="form-group"><label>房间</label><input type="text" id="filterRoom" placeholder="房间号"></div>
+                <button class="btn btn-primary btn-sm" onclick="loadBills()">筛选</button>
+                <button class="btn btn-warning btn-sm" onclick="clearFilter()">清除</button>
+            </div>
+            <table class="table">
+                <thead><tr>
+                    <th>楼栋</th><th>单元</th><th>房号</th>
+                    <th>年月</th><th>房租</th><th>水电</th><th>物业</th><th>合计</th>
+                    <th>状态</th><th>缴费人</th><th>发送时间</th>
+                </tr></thead>
+                <tbody id="tableBody"><tr><td colspan="11" style="text-align:center;color:#999;">加载中...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+        var allData = [];
+
+        // 加载楼栋下拉
+        $.get('/api/building/list', function(res) {
+            if (res.code === 200) {
+                res.data.forEach(function(b) {
+                    $('#filterBuilding').append('<option value="'+b.buildingName+'">'+b.buildingName+'</option>');
+                });
+            }
+        });
+
+        function loadBills() {
+            fetch('/api/payment/allBills')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.code === 200) {
+                        allData = res.data || [];
+                        applyFilter();
+                    }
+                });
+        }
+
+        function applyFilter() {
+            var bName = $('#filterBuilding').val() || '';
+            var unit = ($('#filterUnit').val() || '').trim();
+            var room = ($('#filterRoom').val() || '').trim();
+
+            var filtered = allData.filter(function(p) {
+                if (bName && p.buildingName !== bName) return false;
+                if (unit && p.unit !== unit) return false;
+                if (room && p.room !== room) return false;
+                return true;
+            });
+
+            // 汇总统计
+            var totalCount = filtered.length;
+            var paidCount = filtered.filter(function(p) { return p.status === 1; }).length;
+            var unpaidCount = totalCount - paidCount;
+            var totalAmount = 0;
+            filtered.forEach(function(p) {
+                totalAmount += (p.rent||0) + (p.utilities||0) + (p.propertyFee||0);
+            });
+
+            document.getElementById('summaryBox').innerHTML =
+                '<div class="summary-item bg-blue"><span class="num text-blue">'+totalCount+'</span><span class="lbl">账单总数</span></div>' +
+                '<div class="summary-item bg-green"><span class="num text-green">'+paidCount+'</span><span class="lbl">已缴费</span></div>' +
+                '<div class="summary-item bg-red"><span class="num text-red">'+unpaidCount+'</span><span class="lbl">未缴费</span></div>' +
+                '<div class="summary-item bg-orange"><span class="num text-orange">¥'+totalAmount.toFixed(2)+'</span><span class="lbl">总金额</span></div>';
+
+            var html = '';
+            if (filtered.length === 0) {
+                html = '<tr><td colspan="11" style="text-align:center;color:#999;">暂无账单数据</td></tr>';
+            } else {
+                filtered.forEach(function(p) {
+                    var rent = p.rent || 0;
+                    var utilities = p.utilities || 0;
+                    var propertyFee = p.propertyFee || 0;
+                    var sum = rent + utilities + propertyFee;
+                    var statusHtml = p.status === 1
+                        ? '<span class="status-paid">已缴</span>'
+                        : '<span class="status-unpaid">未缴</span>';
+                    var payerHtml = p.status === 1 && p.payerName
+                        ? p.payerName
+                        : '<span style="color:#999;">-</span>';
+                    html += '<tr>' +
+                        '<td>'+ (p.buildingName||'') +'</td>' +
+                        '<td>'+ (p.unit||'') +'</td>' +
+                        '<td>'+ (p.room||'') +'</td>' +
+                        '<td>'+p.payYear+'年'+p.payMonth+'月</td>' +
+                        '<td>¥'+rent.toFixed(2)+'</td>' +
+                        '<td>¥'+utilities.toFixed(2)+'</td>' +
+                        '<td>¥'+propertyFee.toFixed(2)+'</td>' +
+                        '<td>¥'+sum.toFixed(2)+'</td>' +
+                        '<td>'+statusHtml+'</td>' +
+                        '<td>'+payerHtml+'</td>' +
+                        '<td>'+(p.createTime||'')+'</td></tr>';
+                });
+            }
+            document.getElementById('tableBody').innerHTML = html;
+        }
+
+        function clearFilter() {
+            $('#filterBuilding').val('');
+            $('#filterUnit').val('');
+            $('#filterRoom').val('');
+            applyFilter();
+        }
+
+        loadBills();
+    </script>
+</body>
+</html>

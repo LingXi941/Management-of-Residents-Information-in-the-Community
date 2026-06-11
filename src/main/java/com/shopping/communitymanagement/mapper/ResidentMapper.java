@@ -52,6 +52,13 @@ public interface ResidentMapper {
                                     @Param("unit") String unit,
                                     @Param("room") String room);
 
+    /** 查询某房间所有住户（用于账单发送） */
+    @Select("SELECT * FROM resident WHERE building_id = #{buildingId} AND unit = #{unit} " +
+            "AND room = #{room}")
+    List<Resident> findByRoom(@Param("buildingId") Integer buildingId,
+                               @Param("unit") String unit,
+                               @Param("room") String room);
+
     /** 更新住户类型 */
     @Update("UPDATE resident SET resident_type = #{residentType} WHERE resident_id = #{residentId}")
     int updateResidentType(@Param("residentId") Integer residentId, @Param("residentType") Integer residentType);

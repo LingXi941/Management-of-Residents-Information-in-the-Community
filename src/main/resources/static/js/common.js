@@ -104,7 +104,7 @@ function logout() {
     });
 }
 
-// 更新导航栏
+// 导航栏
 function updateNavbar(user) {
     var navLinks = document.getElementById('navLinks');
     if (!navLinks) return;
@@ -116,15 +116,32 @@ function updateNavbar(user) {
         navLinks.innerHTML = '<li><a href="/admin/home.html">首页</a></li>' +
             '<li><a href="/admin/resident_list.html">住户管理</a></li>' +
             '<li><a href="/admin/building_list.html">楼栋管理</a></li>' +
+            '<li class="nav-dropdown">' +
+            '<a href="javascript:void(0)" id="billToggle">账单</a>' +
+            '<ul class="dropdown-menu" id="billDropdown">' +
+            '<li><a href="/admin/bill_manage.html">账单管理</a></li>' +
+            '<li><a href="/admin/bill_send.html">发送账单</a></li>' +
+            '</ul></li>' +
             '<li><a href="/admin/file_list.html">公告管理</a></li>' +
             '<li><a href="/admin/user_list.html">账号管理</a></li>' +
             '<li><a href="/admin/log_list.html">操作日志</a></li>' +
             '<li><a href="javascript:logout()">退出</a></li>';
+        // 点击切换下拉菜单
+        setTimeout(function() {
+            var toggle = document.getElementById('billToggle');
+            var dropdown = document.getElementById('billDropdown');
+            if (toggle && dropdown) {
+                toggle.onclick = function(e) {
+                    e.stopPropagation();
+                    dropdown.classList.toggle('show');
+                };
+            }
+        }, 0);
         document.getElementById('userInfo').textContent = user.realName || user.username;
     } else {
         navLinks.innerHTML = '<li><a href="/index.html">首页</a></li>' +
             '<li><a href="/resident/home.html">个人中心</a></li>' +
-            '<li><a href="/resident/myinfo.html">我的信息</a></li>' +
+            '<li><a href="/resident/bill.html">我的账单</a></li>' +
             '<li><a href="javascript:logout()">退出</a></li>';
         document.getElementById('userInfo').textContent = user.realName || user.username;
     }
@@ -156,3 +173,14 @@ function initPage(adminOnly) {
         }
     });
 }
+
+// 点击页面其他区域关闭账单下拉菜单
+document.addEventListener('click', function(e) {
+    var dropdown = document.getElementById('billDropdown');
+    var toggle = document.getElementById('billToggle');
+    if (dropdown && dropdown.classList.contains('show')) {
+        if (!toggle || !toggle.contains(e.target)) {
+            dropdown.classList.remove('show');
+        }
+    }
+});

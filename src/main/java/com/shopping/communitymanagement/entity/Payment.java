@@ -17,6 +17,13 @@ public class Payment {
     private Integer status;
     private LocalDateTime createTime;
 
+    /** 非数据库字段，联表查询 */
+    private String residentName;
+    private String buildingName;
+    private String unit;
+    private String room;
+    private String payerName;
+
     public Payment() {}
 
     public Integer getPaymentId() { return paymentId; }
@@ -37,4 +44,14 @@ public class Payment {
     public void setStatus(Integer status) { this.status = status; }
     public LocalDateTime getCreateTime() { return createTime; }
     public void setCreateTime(LocalDateTime createTime) { this.createTime = createTime; }
+    public String getResidentName() { return residentName; }
+    public void setResidentName(String residentName) { this.residentName = residentName; }
+    public String getBuildingName() { return buildingName; }
+    public void setBuildingName(String buildingName) { this.buildingName = buildingName; }
+    public String getUnit() { return unit; }
+    public void setUnit(String unit) { this.unit = unit; }
+    public String getRoom() { return room; }
+    public void setRoom(String room) { this.room = room; }
+    public String getPayerName() { return payerName; }
+    public void setPayerName(String payerName) { this.payerName = payerName; }
 }

@@ -13,6 +13,25 @@ body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #f5f6fa; c
 .navbar .nav-links a:hover { color: #3498db; }
 .navbar .user-info { color: #bdc3c7; font-size: 14px; }
 
+/* 下拉菜单 */
+.navbar .nav-links .nav-dropdown { position: relative; }
+.navbar .nav-links .nav-dropdown > a { cursor: pointer; }
+.navbar .nav-links .dropdown-menu {
+    display: none; position: absolute; top: 100%; left: 0;
+    background: #2c3e50; border-radius: 0 0 6px 6px; min-width: 120px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25); z-index: 100;
+    list-style: none; padding: 6px 0;
+}
+.navbar .nav-links .dropdown-menu.show { display: block; }
+.navbar .nav-links .dropdown-menu li { padding: 0; margin: 0; }
+.navbar .nav-links .dropdown-menu li a {
+    display: block; padding: 9px 18px; color: #ecf0f1; font-size: 14px;
+    white-space: nowrap;
+}
+.navbar .nav-links .dropdown-menu li a:hover {
+    background: #34495e; color: #3498db;
+}
+
 /* 容器 */
 .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
 .card {

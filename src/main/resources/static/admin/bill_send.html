@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>发送账单 - 小区住户管理系统</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">小区住户管理系统</div>
+        <ul class="nav-links" id="navLinks"></ul>
+        <span class="user-info" id="userInfo"></span>
+    </nav>
+    <div class="container">
+        <div class="card">
+            <h2>发送账单</h2>
+            <p style="color:#888;margin-bottom:20px;">选择楼栋、单元、房间号后填写费用，账单将发送给该房间所有住户</p>
+            <form id="billForm">
+                <div class="form-row">
+                    <div class="form-group"><label>楼栋 *</label><select id="buildingId" required><option value="">请选择楼栋</option></select></div>
+                    <div class="form-group"><label>单元号 *</label><input type="text" id="unit" required placeholder="如：1单元"></div>
+                    <div class="form-group"><label>房间号 *</label><input type="text" id="room" required placeholder="如：101"></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>年份 *</label><input type="number" id="year" required></div>
+                    <div class="form-group"><label>月份 *</label><select id="month" required>
+                        <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                        <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                        <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                        <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+                    </select></div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group"><label>房租（元）</label><input type="number" id="rent" step="0.01" placeholder="0.00"></div>
+                    <div class="form-group"><label>水电天然气（元）</label><input type="number" id="utilities" step="0.01" placeholder="0.00"></div>
+                    <div class="form-group"><label>物业费（元）</label><input type="number" id="propertyFee" step="0.01" placeholder="0.00"></div>
+                </div>
+                <button type="submit" class="btn btn-primary">发送账单</button>
+                <a href="/admin/home.html" class="btn btn-warning">返回首页</a>
+            </form>
+        </div>
+    </div>
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script src="/js/common.js"></script>
+    <script>
+        initPage(true);
+
+        // 加载楼栋下拉
+        $.get('/api/building/list', function(res) {
+            if (res.code === 200) {
+                res.data.forEach(function(b) {
+                    $('#buildingId').append('<option value="'+b.buildingId+'">'+b.buildingName+'</option>');
+                });
+            }
+        });
+
+        // 默认当前年月
+        var now = new Date();
+        $('#year').val(now.getFullYear());
+        $('#month').val(now.getMonth() + 1);
+
+        $('#billForm').on('submit', function(e) {
+            e.preventDefault();
+            if (!$('#buildingId').val()) { showToast('请选择楼栋', 'error'); return; }
+
+            var rent = $('#rent').val();
+            var utilities = $('#utilities').val();
+            var propertyFee = $('#propertyFee').val();
+            if (!rent && !utilities && !propertyFee) {
+                showToast('请至少填写一项费用', 'error'); return;
+            }
+
+            var params = {
+                buildingId: parseInt($('#buildingId').val()),
+                unit: $('#unit').val(),
+                room: $('#room').val(),
+                year: parseInt($('#year').val()),
+                month: parseInt($('#month').val()),
+                rent: rent || null,
+                utilities: utilities || null,
+                propertyFee: propertyFee || null
+            };
+
+            $.ajax({
+                url: '/api/payment/sendBill', type: 'POST',
+                data: params,
+                success: function(res) {
+                    if (res.code === 200) {
+                        showToast(res.msg, 'success');
+                        $('#billForm')[0].reset();
+                        $('#year').val(now.getFullYear());
+                        $('#month').val(now.getMonth() + 1);
+                    } else {
+                        showToast(res.msg, 'error');
+                    }
+                },
+                error: function() { showToast('网络异常', 'error'); }
+            });
+        });
+    </script>
+</body>
+</html>

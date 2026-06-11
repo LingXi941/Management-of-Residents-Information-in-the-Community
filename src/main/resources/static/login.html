@@ -40,7 +40,7 @@
                         sessionStorage.setItem('currentUser', JSON.stringify(res.data));
                         showToast('登录成功', 'success');
                         setTimeout(function() {
-                            window.location.href = res.data.role === 1 ? '/admin/home.html' : '/resident/home.html';
+                            window.location.href = '/index.html';// 用户登录成功后跳转的页面
                         }, 800);
                     } else {
                         showToast(res.msg, 'error');
